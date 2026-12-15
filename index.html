@@ -60,7 +60,7 @@ main{max-width:1320px;margin:0 auto;padding:16px}
 .it em{font-style:normal;font-weight:700;margin-top:auto}
 .it i{font-style:normal;font-size:12px;color:var(--warn)}
 .it.out{opacity:.55}
-.it .n{position:absolute;top:6px;right:8px;background:var(--red);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+.it .n{z-index:2;position:absolute;top:6px;right:8px;background:var(--red);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
 .cart{background:var(--panel);border-radius:18px;padding:16px;position:sticky;top:84px}
 .cart h2{font-size:20px;display:flex;justify-content:space-between;align-items:baseline}
 .cart h2 small{font:500 13px "IBM Plex Sans Thai";color:var(--mut)}
@@ -159,6 +159,10 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
 .setup .err{color:var(--red);min-height:1.4em;margin:8px 0}
 .setup img{border-radius:16px;display:block;margin-bottom:10px}
 .setup small{display:block;color:var(--mut);font-weight:400}
+.pic{display:block;position:relative;aspect-ratio:4/3;margin:-10px -11px 6px;border-radius:11px 11px 0 0;overflow:hidden;background:#f6efe4}
+.set .pic{margin:-12px -12px 6px;border-radius:13px 13px 0 0}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pic .emo{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;line-height:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -548,18 +552,25 @@ function renderChannels(){
 }
 function stockOK(m, q=1){ const i=ing(m.i); if(!i||!STOCK) return true; return (STOCK.q[i.id]??0) >= m.use*q - 1e-9; }
 function inCart(mid){ let n=0; for(const l of cart) for(const p of partsOf(l)) if(p.m===mid) n+=p.q*l.qty; return n; }
+const EMO={m01:'🥓',m02:'🥩',m03:'🍖',m04:'🍡',m05:'🥩',m06:'🍄',m07:'🍗',m08:'🦑',m09:'🦐',m10:'🐟',m11:'🍤',m12:'🧀',m13:'🍥',m14:'🦀',m15:'🌭',m16:'🍡',m17:'🍢',m18:'🥚',m19:'🍢',m20:'🥚',m21:'🥚',m22:'🥬',m23:'🥬',m24:'🌿',m25:'🍄',m26:'🌿',m27:'🌽',m28:'🍜',m29:'🍜',m30:'🍜',m31:'🍜',m32:'🥣',m33:'🥣',m34:'🌶️',m35:'🍲',m36:'🥢',m37:'💧'};
+const NOIMG=new Set();
+function noImg(el){ NOIMG.add(el.dataset.k); el.remove(); }
+function picOf(x, set){
+ const k=String(x.id), src=(typeof x.img==='string' && /^(https:\/\/|img\/)/.test(x.img)) ? x.img : 'img/'+k+'.jpg';
+ return `<span class="pic" aria-hidden="true"><span class="emo">${set?'🍱':(EMO[k]||'🍢')}</span>${NOIMG.has(k)?'':`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" data-k="${esc(k)}" onerror="noImg(this)">`}</span>`;
+}
 function renderMenu(){
  const cats=['ทั้งหมด',...new Set(CAT.menu.map(m=>m.c))];
  $('#cats').innerHTML = cats.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===catF}">${esc(c)}</button>`).join('');
  $('#sets').innerHTML = CAT.sets.map(s=>{
   const desc = s.pick ? `เลือก ${s.pick} ไม้ + ซุป น้ำจิ้ม ผัก วุ้นเส้น` : s.inc.map(p=>menu(p.m)?.n).filter(Boolean).slice(0,4).join(', ')+'...';
-  return `<button class="set" data-set="${esc(s.id)}"><b>${esc(s.n)}</b><span>${esc(desc)}</span><em>฿${b0(s.p)}</em></button>`;
+  return `<button class="set" data-set="${esc(s.id)}">${picOf(s,1)}<b>${esc(s.n)}</b><span>${esc(desc)}</span><em>฿${b0(s.p)}</em></button>`;
  }).join('');
  const list = CAT.menu.filter(m=>!m.off && (catF==='ทั้งหมด'||m.c===catF));
  $('#items').innerHTML = list.map(m=>{
   const need = inCart(m.id)+1, ok = stockOK(m, need);
   const n = inCart(m.id);
-  return `<button class="it${ok?'':' out'}" data-m="${esc(m.id)}">${n?`<span class="n">${num(n)}</span>`:''}<b>${esc(m.n)}</b>${ok?'':'<i>ของไม่พอ</i>'}<em>฿${b0(m.p)}</em></button>`;
+  return `<button class="it${ok?'':' out'}" data-m="${esc(m.id)}">${n?`<span class="n">${num(n)}</span>`:''}${picOf(m)}<b>${esc(m.n)}</b>${ok?'':'<i>ของไม่พอ</i>'}<em>฿${b0(m.p)}</em></button>`;
  }).join('') || '<p class="empty">ไม่มีเมนูในหมวดนี้</p>';
 }
 function lineDesc(l){
