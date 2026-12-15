@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e23b2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ShabuGo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>ShabuGo POS</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141416);--ink:light-dark(#1b1b1f,#f1efec);--mut:light-dark(#6b6b72,#a5a3a8);--line:light-dark(#e7e4e1,#2c2c31);--panel:light-dark(#f6f4f2,#1d1d21);--red:#e23b2e;--redsoft:light-dark(#fde7e4,#3a1d1b);--amber:light-dark(#f3a43b,#f0a845);--amsoft:light-dark(#fff1dc,#33280f);--ok:light-dark(#1f8a4c,#5fd193);--warn:light-dark(#b45309,#f5b453)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input,select{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 11px;min-height:44px;width:100%}
+.scroll{overflow-x:auto}
+header{background:var(--red);color:#fff;position:sticky;top:0;z-index:20}
+.hd{max-width:1320px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand span{background:#fff;border-radius:12px;padding:4px 6px;display:grid;place-items:center}
+.brand img{height:38px;display:block}
+.brand h1{font-size:22px;font-weight:700}
+.brand small{display:block;font:500 12px "IBM Plex Sans Thai";opacity:.85}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{color:#fff;padding:10px 14px;border-radius:999px;min-height:44px;font-weight:600;white-space:nowrap;opacity:.85}
+nav button[aria-current=page]{background:#fff;color:var(--red);opacity:1}
+main{max-width:1320px;margin:0 auto;padding:16px}
+.mode{font-size:13px;color:var(--mut);margin:0 0 10px}
+.mode b{color:var(--warn)}
+.view[hidden]{display:none}
+/* POS */
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+.chs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;background:var(--bg)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{font-weight:400;opacity:.75;margin-left:4px}
+.lbl{font:600 13px Prompt,sans-serif;color:var(--mut);margin:16px 0 8px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+.set{background:var(--amsoft);border-radius:14px;padding:12px;text-align:left;min-height:92px;display:flex;flex-direction:column;gap:4px;border:1.5px solid transparent}
+.set:hover{border-color:var(--amber)}
+.set b{font:600 16px Prompt,sans-serif}
+.set span{font-size:13px;color:var(--mut)}
+.set em{font-style:normal;font-weight:700;margin-top:auto;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.it{background:var(--panel);border-radius:12px;padding:10px 11px;text-align:left;min-height:78px;display:flex;flex-direction:column;gap:2px;border:1.5px solid transparent;position:relative}
+.it:hover{border-color:var(--line)}
+.it b{font-weight:600;font-size:15px;line-height:1.25}
+.it em{font-style:normal;font-weight:700;margin-top:auto}
+.it i{font-style:normal;font-size:12px;color:var(--warn)}
+.it.out{opacity:.55}
+.it .n{position:absolute;top:6px;right:8px;background:var(--red);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+.cart{background:var(--panel);border-radius:18px;padding:16px;position:sticky;top:84px}
+.cart h2{font-size:20px;display:flex;justify-content:space-between;align-items:baseline}
+.cart h2 small{font:500 13px "IBM Plex Sans Thai";color:var(--mut)}
+.lines{margin:12px 0;display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow:auto}
+.ln{background:var(--bg);border-radius:12px;padding:9px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+.ln p{margin:0;font-size:12px;color:var(--mut);grid-column:1/-1}
+.ln b{font-weight:600}
+.qty{display:flex;align-items:center;gap:2px}
+.qty button{width:36px;height:36px;border-radius:10px;background:var(--panel);font-weight:700;font-size:18px}
+.qty span{min-width:26px;text-align:center;font-weight:600}
+.empty{color:var(--mut);font-size:14px;padding:18px 0;text-align:center}
+.sum{border-top:1px dashed var(--line);padding-top:10px;display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14px}
+.sum .big{font:700 26px Prompt,sans-serif}
+.sum .pf{color:var(--ok);font-weight:600}
+.sum .neg{color:var(--red)}
+.btn{background:var(--red);color:#fff;border-radius:12px;padding:12px 16px;min-height:48px;font-weight:700;width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn2{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cartbar{display:none}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:12.5px;padding:8px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}
+.tag.low{background:var(--redsoft);color:var(--red)}
+.tag.ok{background:light-dark(#e3f4ea,#173826);color:var(--ok)}
+.tag.void{background:var(--panel);color:var(--mut)}
+.tag.new{background:var(--amsoft);color:var(--warn)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools h2{font-size:24px;margin-right:auto}
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--panel);border-radius:14px;padding:14px}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi b{display:block;font:700 26px Prompt,sans-serif;margin-top:2px}
+.kpi.hi{background:var(--red);color:#fff}.kpi.hi span{color:#fff;opacity:.85}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:8px}
+.card{background:var(--panel);border-radius:16px;padding:16px}
+.card h3{font-size:17px;margin-bottom:10px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.bar div{background:var(--line);border-radius:6px;height:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:6px}
+.bar i.a{background:var(--amber)}
+.bar b{text-align:right;font-weight:600}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:160px}
+.days div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11.5px;color:var(--mut)}
+.days i{width:70%;background:var(--amber);border-radius:6px 6px 2px 2px;min-height:2px}
+.days .on i{background:var(--red)}
+.days b{color:var(--ink);font-size:11.5px}
+.mdays{display:flex;gap:3px;align-items:end;height:150px;overflow-x:auto;padding-bottom:4px}
+.mdays div{flex:1 0 16px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10.5px;color:var(--mut);gap:3px}
+.mdays i{width:100%;background:var(--amber);border-radius:4px 4px 1px 1px;min-height:2px}
+.mdays i.neg{background:var(--red)}
+.wide{grid-column:1/-1}
+td.r,th.r{text-align:right}
+.note{font-size:13px;color:var(--mut);margin:8px 0}
+/* dialog */
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:50}
+.dlg[hidden]{display:none}
+.box{background:var(--bg);border-radius:18px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:18px}
+.box h3{font-size:20px;margin-bottom:6px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.pk{background:var(--panel);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.pk b{font-size:14px;font-weight:600}
+.f{display:grid;gap:4px;margin:10px 0}
+.f label{font-size:13px;color:var(--mut)}
+.ticket{border:1.5px dashed var(--line);border-radius:14px;padding:14px;font-size:14px}
+.ticket img{height:58px;display:block;margin:0 auto 6px}
+.ticket h4{text-align:center;margin:0 0 8px;font:600 18px Prompt,sans-serif}
+.ticket ul{margin:8px 0;padding-left:20px}
+:root[data-theme=dark] .logo-ink{filter:invert(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .logo-ink{filter:invert(1)}}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60}
+.toast[hidden]{display:none}
+@media(max-width:900px){
+ .pos{grid-template-columns:minmax(0,1fr)}
+ .cart{position:static}
+ .cartbar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;min-height:52px;justify-content:space-between;align-items:center;font-weight:700}
+ .cartbar[hidden]{display:none}
+ main{padding-bottom:84px}
+ .brand h1{font-size:19px}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+
+header{padding-top:env(safe-area-inset-top)}
+.hd{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.cartbar{margin-bottom:env(safe-area-inset-bottom)}
+.net{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:-4px 0 12px}
+.net i{width:9px;height:9px;border-radius:50%;background:#2e9d5b;display:inline-block}
+.net[data-s=off] i{background:var(--amber)}.net[data-s=err] i{background:var(--red)}
+.net button{color:var(--red);font-weight:600;text-decoration:underline;min-height:32px;padding:0 4px}
+.setup label{display:block;font-weight:600;margin:12px 0 4px}
+.setup .err{color:var(--red);min-height:1.4em;margin:8px 0}
+.setup img{border-radius:16px;display:block;margin-bottom:10px}
+.setup small{display:block;color:var(--mut);font-weight:400}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="hd">
+ <div class="brand"><span><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADiCAYAAAAYuMg6AAA1lklEQVR42u2dd5gUVdbGfwwZBAQliApiQkRERRQVUcwB0wqKoqKLec0u5pxW17DK6sqKOayuYEJW1/At5hwwIYoiioIgMiAIBsL3x3nr6ds1Vd1V3T3DzPR9n6ef6lBd4dbJ59xzG6y++up4eJQrKvwQeHgG8PDwDODh4RnAo2bQGhgAtPVD4RmgHDEaeBGYB8wBbgA29MNS82jgo0ArBa2AZ4F+oe+nARcC//JD5DVAfcZCYBvgAue7fwPrAg8APwOH+WHyDFDfcSUwQu83l2Y4B2gB3Ad8AKzhh6n60LBFixZ+FFYu3gdWAIOBtYA/A1fr/e7AmcBHwKd+qLwPUJ/xunyCbfUeYEvgBaAlcDFwmR8mzwD1FZ2AWcCXwPrO943FEH2Aa4Gz/FB5H6A+4ns5wusBmzrf/y5N8DwwEjjZD5VngPrsFAMcHvHbrsAUYBTQ1w+VZ4D6iI+A5cCOMb/vpO0EP1SeAeorPpUZFIVZwGlAB+AMP1TeCa6PeAmLBDXKsc88oAmwih8urwHqG1rJ8c2Fy7DQ6PZ+uDwD1Df0BGbk2edebX25hGeAeoX1sbj/83n2mwfMBbbzQ+YZoD7hTG3vSLDvFLITZh6eAeo02gHHA5OBdxPsPwto6ofNM0B9wVhtR/ih8AxQbhiJJbnuBN5I+J+1gV/90HkGqOs4EfgrVvufRvpvhBXOeXgGqLO4BrgF+AKr9kyKbsCqWKm0RxFo5IdgpWBN4D9AbyzkuWvK/x+p7f1+KL0GqEtoBlwPfCviP7sA4m8InI+VT7/uh9RrgLqANYBLgWP0+XVgKPBNAce6Xkzg5wWUAL4YrnqxN9b5IWh/8jlwAvC/Ao+3PVYs9y42ScbDm0C1DhsDd2MT3SeI+CeIYLsXQfxri/gB9vTD7E2g2oS2WJ3+n4DV9N1MLLx5G7CkBE7zdL3fEvjBD7lngOrAqlg4ck1gGRab/zjH/vtipcm99XkOcBVwqxzdUmBL4G29H0CyMgkPzwCJsRqWiT0Rq8WPwhnA3/S+KRaFOU/OKFgrw2uAD0t8bUdh2eGlYswP/ePyDFDKe78ZOE6flwEPyc6ehpUlbwucizWvXYpVX56i/edivXr+UU3Xd6cYYBo2CX6eJ9fSo1yjQH1F6M2AqVhI8ZmYfRsDvzmfZ4tpnqhGjfSGmG0scFCJjruRNN1JJfBJ6g3KMQp0BPCWiH841pY8jvhbAk87nw/HGlhVF/FvLc2yPnB0CYn/fGyy/R+BLTzZl68JdIJMlunAVuSOpnSXA9xIkviwkCYoNfYHHgMWSUNNKcExG2Jt2IN2Kv8GXvVkX54m0AHAo1gF5cZ5iNmNvByGtSyvTuyM1QRVYi1RKktwzGbAJ1jLdbDS6ZbydTzKzATqLOL/WdGU3/LYygHxb1EDxN+GzBzg7iUifqS91iUTNh3pib98GeARbXcDFuTYrwnwpt5virUur27cru1ASpfgekya5DSgPdZm5e+e3MuTAbbGyhEeBl7Ls++d2AJ2g7A2hdWNZti6ABMpXW3/IPkT/wYeB7pgi214lCkD3KjtaXn22wwYBozBavVrAkdoe1E1aJTD5Fu4GtCjzBigpaT/i1gXhVy4TttTavD6gujMKyU63vZAR2yVmaXSfgDveFIvTwYYrG2+bG1bScu7gF9q8Pq6ilBLhRO0vUHbYH2xOZ7Uy5MB9tE2Xzvx3bSt6eVJf6G0uZi9gc+wUmywVuseZcwA22Bp/8UJHGWomaiPi8DR7lyi47UmE8IFK8mGTIm2R5kxQGdylzMH6KTtzzV8fUGOoRS9/ttoO9v57iVHEHiUIQMAfJ1gn4Xa1nSrwTexas8zS6gF3NbqQc3ScE/q5csAzRPsM0nbnivh+vbV9m0y8wsKwYIIc2oJFgEbTPxcB88A9RwbJNgnqPg8diVc3yc6b2dpg2IIdTlVJ8sH3SP+6cm9/BhgKlbunA/TRYjDV5LDOEZM0AX4iUwCKy2ewwr9wo72WOAQMnkHjzJhgOe07ZJg3xEhu3llMME2WNXm81g2Ou0aYEEWeP/Q90OB+RqP9p7sy4cB7tL2uIQO6S3YqivXraTrfQOrD/o3sJec8/NS/H+ctpdEmEb99Lw/0jk8KI/5ALMk9ZImnN4DNsdqh25aide9OTAeWEuMMIT4mWsursVKIbbGZr652Eua5Wus9Lrs26uXgxN8BBZduTnh/lvKJ7iRmq0LCuN9rBnWKXKM/4tltPNFtUZqe2/Eb09hE+27YvmRJp4B6j+ew6oh/0SyKM9yOc5TpAHOXcnX/3cswzseK3VYSKYPURxOlYSPYuC79f360nZl3RqnnKZEfoFNErkEa1SbRDhMAnoBf0lpi1cXhpFpib4zudssforNblsX+Cri9/OAK7Fs8Q6eAeo/GsvJ3AJrMHUsmdlfuTAR2FEmVLgjcwPZ6OtikaaOktZNsGmXM+V0foSFN0uBQHK3kmMbdw9dZOt/DawTs88NwOlY+8bjPAOUBy52oiQzsXqcJ7E8QLj5VEOsXeI7IqJHsVKD7tImaZJW02RS/Z1MtWah6CTCboTlLebH7He6iPyf2AqUUXgAOBQLA9/pGaA80A6bhXVyhB+0Qn5ArrKEBTIx3tN2mhznSjJNp5pg2d1NsW7OB+lcv2HrBNxb5D1sg03xfBbYPcd+b2ItYAYSP+1ykvyKdUhWO+UZoB5hc6zp7BbY2lvtRPy/SrLOwvr6f4k1vl1Tr5kFnOsgrHFuO2yO8sFFXvsYrIHW5mTqmcJoj02I+YlMxWgYa2LNfF/H2kF6BvCIxNrYqi7FLlBxvxza/wN2KeI4bcSkj2N9j+JwvBjvGuCcmH0uAC4H9iBZvsEzQJniMuBCbLbZhCKOcyMWrvwHFqItFC8D/eWQ58KXctbbEd97aLF8ob7l8jD9CjHpEXRw+EuRxzkNa1N4IumWSA0jKH/okWe/o7U9P8c+t0izreEZwCMX7gE2wcKexSAwW4ppsR50fMjHRBOxfMCJOfYJaqcO9QzgkQsPartLkcf5ActSb4V1pigEwRTItRLsOxorpYjLJE/WdqBnAI8kUrdXCY51i7b7FerHaZsktzBe2+1y7FNJsjkUngHKGJUppG4+TNR2QIH/b+dok3z4TNvNcuyzmDKaPukZoDBUR7+ddQr8X2DOJOl+sQLrEJ0r9NeCmm0O5hmgDqJZCqmbBIsovCNFsGbwewn3b0h254gw2mKZbc8AHrEIJtp/XqLjNafwySn7y3lN0mIxmGI5Neb3YD7xa54BPHIhaKX4YomO1xDLMKdF4DgnnbnWL4+2CMKfYz0DeORCQCiTS3CsYAmjDwr47/XyR25LuP/h2r4Q8/upWN1Q2axH7BfKTo/WWOHc4yU63iBtn0r5v6FYSfZZCfdvgE0PnUz0msOHyUQ6u5wepq8FSo8rsHKCXOXFafCWGCqNMGqE9TH9mUwYNB+CgrhhRHfB/hEr4S6rDnJeA6TH+dhavqUg/lZY4Vnarm0Pilj3SvGfUdg8hijiv06MdEi5PUzvA6RDMC/4tBIyU6BVkuIkrNfnXVg5dRJcg00JPTritz5Yc95XgYfK7YF6Eyg5GmKhxrnk7q7WBKvTb4fF1FfV5zb6rbFeDYCrsZj8hTr2UmzG2O9YRnYhlnWulPTuibVHmYaFYpMk5NbHwp6vUbUEojk2sWdVLDn2Y7k9VG8CJUfQV+guSeH1yUyG74zNzS1EozYWI6TBuljYdCYwQwT+sbafkj0BP9ASB0Yc5z8i/sHlSPyeAeKxpkyDrWSjb0ym7mdkxP4/YxNOvsXm1M6WxJ7vbBdj84UXSdq+oIjM7mKcCjFDc6wcoZWYqgNWdbqPQ7RdsYnxfYmevLIMm6O8XAw6jqpNsK6WI38bZbyKpDeBbPLHAKxz8tZYhWecJP+rI2VnYKUQSwo455NY+HNLMiu5x2E7MqtI9pet7qKlmGEdRyttgk1tjLqPd3UPQ7FeSRtSfJcKzwB1CN2wDmuDRPhuq8GFWO+gl7GS50nYpJVbsA5xV5fg/NtjzaieJLM4Rhz2JjPtMqrXZxzaiDl/FZNtKuYZQNVK0B+wzhJPSCv94Bmg/mEg1lx2cMiBnYEloJ4T0YeXE11VDmiu5lJtJYG7OP7A6nKCW2GFc00kjX+RORM01PouxzWfgpU4/IrlCYKsc1d9/hb4Hktqhdc2mypt0JPsbHVnnXMxNjNsL12Pm0uYhoVZH8TmB3sGqKPYFwv77eN8970k6jisBUi+bm1BV7gDZMv3wlqQbCRCTDJ39jfZ5I1DPteXWG3O3Ij/3IolrqZqHzdz+xxVZ6ItF2F/KZOoL9YQ68zQfl+JkfuQXQ/UScc8UNugaG4+lje4M4Gp5hmgFmB7rNnVEOe7N7A5vI+RvYJiFFaRw7uNCH//mP0WiJimS2JOEwHOFEEHDbLcuvqDsL7/T8qUuTzCDGqF9fvcEutCFxW5aSdTphNWCrGB7P6uWJlGGNNlynWWU38mmYW047ABlhQ7jEzl609YM69bKU0NlGeAEqE91lbkdIcAXsNaED5G7jLjriL0vWUmrR4hWZ+WtJyEhRq/If2EkVUlxX/SOZZihWmTHcnaT8TfHOvdc03KcwQ9i34T4fYQI/WKMN8qda7HsTDprDwRseEa486OJrkC62/0m2eAlYO+eghBafI8SbbRxMe0G2FdlQ+SWeNORF8kP2CipGTHhFGaJAh692wr0yvO3gcLiz5bwDnekKO8BdkLfveRQ/8+1ovoADH9qs4+s7FQ6L/JrC0chV7YmsZHOt/dhHWZ/sEzQM1gDw16MHH7BaxZ1cSY/VtJnR9Fph4emSpPSUu84tjie+r7R+Q0F4uAuEdh5cZhPIiFJGeIQb4t4BwHyGSK6vw2G8sltAn5PB1kSu0P7KrPrp9xl8YmSts1xErCL1VULbiPkXkce88ARWAAlrTprs+36wFEEUxzrPT3BLJbgDyDdUMeT2Zd3TDmyKzK1UEtrVkyS6bEitA1voXF7MeF/Ja0+E7arEXo+0uxRl5DyDTQisPqYobwapKviIHj/r+NNEDQSuVfYvS5dYGo6kIx3DqyU18U8V8vW/+YCOLfXRphsUyh3liB145Y6HEP4L4cxH+UiP+8EhA/ZGZW7REi/m5itE1kUhRD/LvKNj8tQvNdJPNnXILjzJVQ2Vl0sb+0an/dxwpsdZlwB7rXxTDryak/VObQX70GKB7Xi0AQQZ8eoZIb6eFfRiap9TJW4js+5fnmibmaYqHLYnCYmO0qstsRbubY6IXa+1H+Rbg36N80Ln3J9DEqBM3lsJ/pmJ1TdU9RUyd7YGHTfpSuFXzZMcC2kibtJGGGUnXObFMslBjU5vyO9eu8IYeET2JHj6T4ZVIrpIXmOZGTwHEPsrm5WponRTMs3HoHVUudV2DrnPUo4XNZV4T/R31eiK1IeVuMZnpAGvUDbP5yrVt7oDaaQKOxepd2itZsG0H8F0sTjFTE53As23pxgcQPmaa3fyvBPdwgBnUnmKzpEH+vEhA/ZKZT3hFBfEj7lBLTsJVkGsi5r8Am8/xEZr6x60h3kH/QG8tHnOo1QDw6iyjay97flar9aw7BYs8VGtATsPr4YtFJjmqupYSSYlX5D+HFJr6RU1ysSeLiHjn7YfMnWPaoQQ08t8OxWqlW8smGUrVgr7v8iTWwMOtOJTAxS4LaUg69A5kphmdESOGusuc3lYQ/jOJ68xPBWGDJs2IRhCHdMoTbRfzDcxB/Wyzsur0cytWx8olfJWFnYqUc32AlD5/KYY1aqWZvkjfKKhb36RWsR/YKljz8g+OvfSYBd5t8gp+wjPtKN4lqgwY4hMw81W2whI6LkU5E4ULSTR9MitdllqxSgmP9JkLtos+9pdn+J4IlQjreT/aKM7+ISBpgtT0tEpz3Qyxp95EIsdiFNwoVqPeQaRtzCFWnWbrPuzcruQVLMQzQVJKqNZZF/YqqVYn5cIykwu9YuNOVZu0UIemDVSXuRmHrciXBL1iOwO3Q3A0rettEGijoljBD2ueNHJrsZDIzyIIoTWeqlhy46/4+Clwbc1x3zDtjlaS9ZHr8huUBukXsvwxbJO9VMeCLFDZ/IS2207NroUjRQaHfe5LpZRqXHc+FtnomLWVuflaoSVUIA/xJ4bX1Ywb8VT3Mh8hdfBZIgnl6eG6Wso9jKlzuOKjVgTXEWC+KkLYlWaPaZ7D4PiFTZwSZ+bVBIuxxqq7hNVBEOR8rYSikzeIKshfbaywfZpR8ow6KNrm+wHwsrzJe+8ypRm3wmBz1b3UdbnKsg0ygZmKY1/JEnw7RGMYtBPIpNl/j3upigH7A8+I69FBfEpGvglUN9ie73GAqtpLh7WQnlg7EkjMLJM0WOb/thU37g9LEyaPQRsceInvZnRQzR1L4bSxe/5mIeaHjMD8tzRCW6l9Lwm7k+DPXx0i5hRq3lljIlAIZILxM6lCsLKGbAgXBNffHEoK7kMmmB9cxDktyvVQNY+2asF1DEb1OusamWKXq285vXSRMjiY7lPy2tOoXEpptRXOHKDjyPVY1MLWUDBCU8qILuiPP/lthseLDHft1mtReR0m8BXpIlaGw3pN6vxGZfvalQA85ocPI7uv/GxZCPUoaKV9145bOg3IlaxM5rG7Nz3hsPkJDsjs4BPVGR8pmLhQ/6LWx890ROmaupVwbiBmG6Nmu5vz2FFb6UErBM0SaCmlFN4O/jpz6ClkPy7GCvkDQLsDqku4nf2HiaU4AZZs85iSQLA+wnYh/jjjxjgT/eUuquKXCmffLV9hXzPGIuL8yRFhPagDWKRHxd8YyxLOx0uOzRfxBoVtbMkmdV/MQf3tps4D4tw79HtTNvxNS3d9RtX1JYDoVmyF9j6qJrkCbNMujOSZis8JWl7QdqTHaS+bdUj3rTUrwHMaK4ZCp5zr100UL47EQcX9p1RtkNq2qCFOSqtwbpd2WSeNuUCwDNJHZs1gHm1XAzT8vTdBekqdCxOeWNLR2CGuDEoTH9hQhfqfI0apYgm07XcNgMcF8x3lqGXGcVaRa/ycBcLQIpwNV5+du4Gg61w6OCgy0cwixGDytreuPVTq+TVLMwLLfPaWhT5a2/qOiStPELMXkFV6UqdY8IhT8gwIQTUUfGyiMPKmA83zumHgvFcsA90uSDCR6+uABkpw/K5LznaT4CSkfwP85jmGhizM0lOnxg9R4H2yi9w4a2BNiHK1KR8I3kBS6RjbkQplFA+UwboUlcX6IiUwQirJ8T/RqLIEJUGwMOmhncqzz3VfablzgMecogrWZnuGlEiC36BlfT/J+pGE8K4HUg+Qt3ZE5d7z8zq80xgvFVFGh5S8Viu1EntxOLgboK9vtfqK7ETyq17aS2B/oeIMUg54pbjyH7MkXUaHQLUV0LxQwqI2BS2S+3Chz4wwx7v4JpEAQ3hyn/76FdVxeV5L/OBH3niEnLYzfnVClawq2I7vWPvANgnsvBjMU/Tjd+W6aE14sFt9rbNvJNJqksf1RTnMh6wlfIUF0CrnXKltdtDNNAuNWaYk2IvAf5Ow+T3Rv1QclWE+KiVjmdYLfc2ywcH3NHVKP47RdGFL7veVcDSWTEDrYcYTC9ui8kCOWFGdjBXANZL+OJH+b8TaK/ByO5RZcIfCmtMZ40ndE2FUSzl1Bvp9s0agE3kwRULHlCn+QJnCnUX7nSM5So48ETX99HoW1jEkTyWotmoor1juRzOqZP4qYx8p0WhwKpT6gyNYVGuew5viW+CRkLAMEkY67HCcxQNDX5r9k1qfKhS1kFjWPUJ1n6aENckKfSbAfln4P6k+OIXdNUCNFf04iO+P6iRz8E3SsYlqDryWJfD7ZRWjfyRlvETKPAuaYSPYElEIQdHsIJvFcLeFQikk9cdha4e3ASR6e0qkPrnFnEWhYKM6Ur5YkSfa2nmsPMVVY2+6DJW2nJTWBgkUXLo/47TZH8iSNVHxMdN3ROVgOICnxdxDBPC5iPV5htTjiX0Pq8Xep7C2lMofKrNlE93irHN5iSoe/1Xl2D30/wtGaLt6QeTFQUqwYHOwEHCCz8vxJVB/exLLRQ8TY92Dx+Q4J/3+JtufF/P4pyTPEe2s7JuK3S7U9JY0PMARLNHwV+r4nFp+/hnQp9e00YC66iwhvTXiMAxTO3NGR/v/MEbJ8UFLkWKzeZLik8K6S+vOd/e904sjF4GXZpW4I8r9ivkOoWptzqbTsoaSfvEPI1/iLtO2NWLLpE2pmtZdxMpP/IbNoNpky7Vz4RTQRZZq8m9KHmaMx7o8l28LHWhAKFORkgMC2uzvit2DyyfUpTYOWVO1lv1cokpELf5PDvVQEfATZ2WMXf9GADJU/sLF8kntzMO13WBXjsTHh0KQIGHJo6PujxIQ369pd/FGRin3kZDYr8Nzn6X5PxSapnKN7OboGmOA3MXc/mVxPkqyN5DjHr3DxikzmNH7hVSHrxcXDOl6PJAywWw7CHCZiSdMCY2tH5Yf9jMBEyoUXJZn/J+fp+Zj9NpHDdI6cpQ2lGj9NeJ3B1MsbiyCEYO7s5TF+1VSZCuEO06dgce/e8iMKXYF+b0m8ayUoZmP5j5qa+PSmojfPSvs8mmf/F2IYIMgTbJji3FMl4A6PYYAgUJGXAYJFFMLOxGqy459MOSjBTYQzu+uEwodhNNE1DBBB7ZxDgh+IJWzaKYLQl4S1ICFH6mlJzP4FEsAKRUTWigge/C6z7x2sNiZcJnyDggqry4Qp1DHeUkGKU7CkVkPSxdyLxXL5QTfJbH0lx77fOVaCi6BeaO2U5/6PTOPmESYiZLLRORmgF9GZ2E0d9ZQGQZgpnEjLtTJ6AxF/dzmRuapBB0uV/oxlEG8t4uEN0/YlhUsLwTV6sHeQ3XgrYJC+Mi8P1ji3DfkL3chUbI4o8Bp2IDvsepLz/GoKp8ks2474XMyvTpTORSDoWqc8Z6A5wqXhP8lM65WEAdoT3dwoCGF+n/KiljkS3cW8HP95TTdxouOgRqGHzI6fsZjvF0U+tEr5Jg1IUEiVA+5iFlE4SvfWRePgPpjpil5NVpix0FLwCyVA3ovxS2oCf9Fre6KL/uJoqqnjW6RBkI9qHvHbbCKWtqrI4dSEEWiFjVJeVFBvHpaGk2LU3HVypkYlkOYTHO20oEQP7WmZMRtRdW5rUrwvZ3Qb4kOctzp+0IdkZlEFkrGnzLJLY3yKJPhc9nXXHOHG6sZ5MpuPiHDIt9D249D3QSQn7QSoTRwhEkXTjZMwwK8xkZBAvVyc8qICqbxe6PtnHMfNtV/PlOOar4PAfli5wlkUXj8Uh6uxKtJt5Uu0KOAYo2QGHUp0BjwI0a2ChZsfIBMbD7CVHMsLiIljJ8Q3rFzsJ+06huz6pyCX9HKMH5qmIrgxltD8hujesC0jzPBIBpgcQawBTpAaeT7FhX0U4+kHYdFjQjYwCR3AYPL5tdX00C6WmbK+TKwDCjjG0VjOYgjxS5r+LEZ+Vue8PfR7P2mIm8iebFSXsILMmgb3O98fLCEQDoQEXSNmJDx+M4dZhsXs08mhxZwM8B/ZZlGhuNFYLDuIyByb4OKCZFpUwuOfUoPrY4mq1SR5k/gZw8gua6gO3CrGXaKQ3ntkemAmxRFY3mQnaZNVY/bbXZpiRITpt62u4b/UTKuT6sB7Iv7dZbIepe/DNVJt5Ls8lfC4Z2hsumGVAa/ERMZcAZuJtkTUAgXrykbVAblO3j2OXT9B6v6pGP/hQ0Vows5JK6mldyUF29biB3wDmarLS8ik2JPiOAmQFXogcfmP5yUsTiJTEAaWn3lGmuC0OsoEbeX0v4Llh36O8A1PxXIxblFhFs1i8fxjySwgMkNm1vsx530KCzFXaUwQVwwXLMOzPbnDnvthSZ3tQsR+jxio0iGYi0Xk4fKK8x0pUAhh1SSaySx6NMbRyofN5Ng2kjk5OuYBf6dIUHgdsVc01m3JLuWoSxhLpu38/lj1rYt5GucWIcY5TNrU1fqvinb+m4dGHye6O0VsFOggrFbjZaquLu7iCSxp1FwX+LzU2/W6kdfESI/lCMVd6Tix42v5w/tFmmB6gf+fpIc5WWbOfTH2cuAD3R36LUjzn0ndxcOOpgsT/+Ean4scZ/hl0dIoEf8LskxaifZyEf8+Iv5K0SdJTCDXFPoYi8leGhGhyIVBUmWB4/MBlub/lOiZSp/LRJqLxfPr9LI7CRG0L5ysBxvOcgctVjYkO6s9H6uJ71wH7zmoz4eqC5A0JFPftZnuv7/DLDeJ2JcmOE9zmVHHivg3ISakmqtG5AsyDV0vlr12HsmKxSbITluNTJ9+sMRVx4j9N9DArE586XR9wzCNa9AicJWIKFQQeXPxpMyjVerY/XYkU5c1j+wmZEgbNpMvOUXE/7CiN7uKpvIR/7pYVepiEf+zEhSx+YR8RVI/ylk5UNL5SnHpG9jE6XwzjubpAXZ3bNlvyC5YCmy6E6U1NlBIq00ZMMFlelDtpQkaOr8Fq06GCSVYCqp7HbrPXnJUW8nuv1VCLkhMHY2Vi7/rMPwgLEyab2XP3lgofDY2VfIEjeUuijjlXNAwaZXgo1h2bqA4cWvZZMFizaOwpE0cPnfUWROsNPn/5Oj01ffv6Dgni5NnUZqWHLUdYxQhWpuqc6I/0Fi4CIoUu9SR+ztQgZHGYuYnnAhYL303Rsz+A5nVaXJNktpBgZZf5Vf9Gasbuk0+aE/i8y4FMUCAF+RYNBWH3idVfDKWsVwiW22diP9OJ1OVN1qO3lwy2cAg9n+zzIPmWOLi6DJggtskxfpLEwaodOzjAEn6/tQWXI8VKgah3yDIEfg0F8lJXSR/aA/t/0TEsTbH8ggrRIdHyB+6VkK0uQTJR2kusFTdobtLXY1wJNODWGLCTT8HsfAdsGTbY6Hwn4styEyMeBbLpv5UzxnhW9m8jZwo276hsRmAzZHYrxZHzbpJgveQ9N+F7DkkHRzTZglWefAnLCS+vkyZAGuJ8HdwTOg79F3RJTClmijxmezZrrrpR2XTzcUKwsIhsBHi/J7Ob+HJCu/JKX4KSwL9SGbua33F8ZL2IxwzJzypPYiifV1L7yGozeqBxeh7U3UCVWDnLxKzzJJf+H2I+PeW77CDrI0NRGOXUaL6r+qYKTRFdt92WD3Ha2RqWCqx6tCgrmYymWmEz1K14GuxBuFQXetDMqM2rqcMEGQ+hzvhwHCh2C6OX1WbMABLcl6DRRB7UbVNCdh87Ev0/kJpgtZidlej7abxWCTz5wiKL3evEQYI8JrjxE4kUwbxiKIBQVOloBBqofyHsVQNgz4oh3mM7L1PtN8a9ZAJ3tU9BnMK7g/9PkjSb0ktud71sPj8i/L9zpCkDpc4dxYBH0QmHLogxNRBUms1rOxjsY4/qbouvrrnin4pG7YZmQUjgnmiQVo6mC/QT577YKnCcPXor1jIcD1sfvBgRQ7ui4iU1GXM1HiNxqYXjg1J/6YUN+utVOgpif0FFm68Q4ItapHBI7Gw7npYfiPoVhGExoc4QRbITJ7Zlepbv6BGGAAscfMmlr7uQKYJ0iEOk4DF/XeRfbgaFhaN6us4DSsWC8yDw3SM10jWqKu2o4UjMc8J/RZ0PliZDLCfJPLH0lL/0rUeTdVOHZ2w6ZB3yQ/YUvZ7MKkqMGn2kb9YKcbaW3TzWnXfTE11C/iztmdLqn1EplvEB9oG5tJoOb8vYRWRi4huwvWB7M4eMqu2kcP8Czahpa6aR/0cRnfnOuwu0+ha0i9FVSw6aUyXKnjRWxJ/DSxkHdU1/BJ9v71M2w5kWpxv4txjW6y6IGi2cIXjTFNfGOAVOTtnYImwYLGNYP0vQmbMj/L899M1PiKJs2WM0z0YC6te4TDaTEmqEURMhaulGESm1GRH5/sG8oMWUTPNrpAZdoSCDrN03p+w6t/mkvhR8zaGyLa/WEGOnlQt316PzFzxYEbgeKxcYn8sAjilPjEAZHrhXEKm55BbHRrVAWC8TIKryMyRfYnorsKViio0wxJKT0hS3Y4V170mH6JtLSX+Lo4U3J7s2VB36roPpvg1BXKhnbTuO2TaHfbFMveb6ffriC4vOFA2/cMSOIfqmU2O2Lc9mTxAYP8/R6bt5lk1Neg1vUzqNCzu2xfr+/g9VgKwAiszzlXmGzhYQYz8Qz2sl/Occ08R/v7Od9+LQcaSMGVezQgaDgeOnzvldCddY2Q9e5FoJH/qD1hoOuiasEzn+yf5W9Yfg4U+A8FyLvm7wr2PJU9b6NlPxQotg+exS31lgGC2WRDt6IzFegcR3SU4Cm3ELMFstVlY14TRCaRjb/3vYLKrUr/TwD+j7ewaHJPRWIYcLHYeDh/+IJ+oFfHtIJNibTHYLlic3W09OFX2/b0R1xClKS4iu3FBuCt2LlygZzZO5uuPupYlutfF9ZUBAiJ8nezpkYVwfQvZ/O7iEA/ouyT2Y0tFHw4gE6p18Yl8l5ex6tcvS2x6nuv4LK9L0odNi2Ap1bjZY7mwITaXeIAc6x4RJuMEEf0Eks3B2EeSOnDU58vsvLmAMfiE7ITml1hB5byaJMaVuVL8vjJDvqFqR9+0OFxOV9DNYg42n3YMydc1aysi3EHbnhH7LMKSOFMUwvtMD26WNFouDbSeCPpgh9kX6tqfiPnPkQohDnUCB64mDKZNbuy8Nid6rsDrMmcmirGTJtL6ydQcFhJYVyXU2LmwVFHB3ShsdaA6zQBIBR4oiVgK525tPawTHSKYIc1wB+lT6auLEbbSdlNJ0nyVmL/pwTYgugXks1ilZL6lSFvLPGiUgqA+UvRrkhz/KQWYTnuI+YY4gZL3sbzM3SV6VhtKgFT3Qui1mgGCysZTyLOYWQHoI4d5mBNhWuKo/edI1+U6jK5y6NfTtpOcyPay15vKmazESsE/0L2mbbnYROPTT1L/dywcOQurvZmK1QV9TbLpgnFjdaACBT1CZsptigYtKPHzGYOFUtcgfbvNesMAgVkxn8JbgifBeljm+WCyJ9kskRp/Tmp9ShFEVFfQWhptN5l64ZKT/2HlJeNK4HTnwgpF8nqvzMGoDQxwqVRgbw1IdSNYJWZvvcKTy7/E2m28jJVwTCG+hXttRzsxfD8sN9KfqnmQjxyt+FYNXdcwrMgvbuHEsmKAFlhqfwKZCsiaRHNJwYF69Y1wIpeIMT7HQoST9XmaTJwVK2ns2mLh3MAU2xirxFyf6Fl5X4u5J4rBP1tJ1z0Vy/w3XNnEVxsYADIr+XWkmqv/EqKlbOE+2My0YG20uCV7lsmfmKvrD97PxcJ682VOLBGz/ypHeamYp6Ec3eY6d0sR92rOtoO2HfXK1Tv/G2mut7Gs7iQK72VUamynKNSVWD7AM4ATEaiObGdJx0sm07qSuF117d1ElIEDXJ2oFGPNlhP8hV7T9JpD7cY7EizNyCyQUfYMABay24aY9VzrGBpJigct/loqgtNSUr4pmQK9FVjIdJkIYgmWCV0orbFInxdR9xFI/9vIZL89AwibYqHC54lYzMyjXiDI/lbnAt6pUFGLBudDMk15+3laqXc4UMT/j9pC/LVNA4Alk2bJBFrP00y9QWOZcE1kBi6uLRfWsEWLFrVpoBYpIrI/lnl8w9NOvcCtWPLtBKwmqfZENWqZBggwB4uoVFnQwKPOYQtsKmRcZ3DvA0Qg6Bv0iKefOo+g18+g2nhxtc0ECjADW0trCJYwesXTUZ3EGGxu859JvuaXN4EcfICFRweQf+qjR+3CoVgZeq0Oa9d2BmiLZTwbYZPGv/V0VSfQCwtrz8Uie8tq64VW1PKBrMRyAg2wepZWnrZqPdqT6f+zRW0m/rrAAGA9Yg7CCsE+wWLJHrUTq2DRnsYyW2fU9guuqCMDOxZrbbI2VuXY1NNarTRXv5Sg+kNd8dkq6tAAj8HacHTDMsWreZqrNegmX60DNvPusbpy4RV1bKBHiQk6y8HazNPeSsd2EkiNsbD1Q3Xp4ivq4ICPItOi430yXaY9ah7Hk8nR7IjNI8YzQPXjX2RWpfwXmZ6SHjWDxjJzbsUidd2wjhd4Bqg5vI317fkQ60/5LZm+8x7Va/L8iBUsPo21NZleV2+moo4/jB+xbhKXY4t2f0pm/SmP0uNmmTytsMrOvagF0xqLQW3PBKdBT6y9eDesmvQwbIKNR/EYinWKbo1NXR1MPanSrahHD+kTbLL6WVg47llJq009/RaMAVgLmAexbPwQmUD1pkS9oh4+tGslqR7QwwpaEm7j6Tkx9sIaZr2ItYe5VGM6rr7daEU9fYALZQJ1wTqQDZDq/gpr+trY03gVNANOxrpc/wfrKDcK62pRb/2qinr+UGdg7cc7YJOx18Hajf+GLQSxpad7tsVKTZaI4Dtgrc9bY0nHJfX55uuTE5xUyh2OLT8aLMq3AFtH7B6p/XJAH6wz83AyC5VMw5Y6uh3rU1QWKDcGcNEd+JNMoqDMej42hW8cFkH6pZ7ca9AQeCi28mZzh/nvxhYTmVqORFDODBBmhkOwsmu3P/5ULJo0UT5EXYl+rIV1gt4J67PUzfntU5k8D5NZorZs4RmgKlaRtNwfW7hvzdDvn2JZ6PdEQJ+xcureG2Hl4RtgyyL10Xb90H6zsLUPHscyt4v9I/YMkNZ8GIC1Tt8aq0FqHrHfIqwk4CusDflsrEt00Cl6oYjvV71+l61d4RB0U52vBdYUoD1W7rEaVgHbTb7LOkS3Fl+C9VIKFvd7jZpfVd4zQBmgCda5rhe2nkB3LOS6pgi2OvGjHNavZaJ9rNcUkq306OEZoEbQAZsQvjrWDLatXqtIgzQms/jdUmmEn6UpKqU5KkXws+Sge1SDHelRPZhD7e/VX/ao8EPg4RnAw8MzgIeHZwAPD88AHh6eATw8PAN4eHgG8PDwDODh4RnAw8MzgIeHZwAPD88AHh6eATw8PAN4eHgG8PDwDODhUQ4M0FIvDw+wxrmrYI3HagpNiG5OkApJp0T2BU7CWoW0Dv02G5gAXI+1DEmKf2NzZRtjq4rPTHntJwMHACuwth9XFTgGF2LNYIN5uWOwbsiFYD8db1mIOCocgRO8r8RaqkzE+vQk7cbWEWv8uwLrLjGogOt8WsRTgS0u8lkBxzgUayq2c4QgXYj1F/0n8EKJCH5dbEmmA8l09QuwWON4J/BoKs7NMym+uYgraWflCcC+ejj54O6zGdbFOQ0eAg7W+6eAvQsc2OUi0gDfY6ueFIIzgesK/O9ZWGfrfOiJdYFwGSwNmpPdG2hgSiL9o4REUuthjgTDGwWOSwesidcOCfdfBhwH3FGsCdRK0j1M/M9ifTQfxBapczEI+Ib0i1kXYoo1jGGmNNgzgoA6sXKa5v4Va8uY5r4pctzSMtALIiz3eS3FGoWNlyD6PIKAX8f6sabFvqLBMPEvwhqTvY61iAnf3+3SCEUR3gQyPTORqmwA7C7Vdyiwhb6709lvLeCJAmzItFhR5P8BTnPev+K8v6AEBD1P1xX36hJBFPsAp6ccq7T3vqxAhvo8RIhvYC3UG2PNwvaTFu6uaxoeekZ/wZZVSoqDIujoEvmerbBOeNti/ZkCuvzK2XfHkKZMxQDrYt3QApwqrorDCKzJaoA9sKZR1ckAywrwZcKO/G56vwBbid615QtZjX55Cq00A+vG3FD+QIBrUz6zBkUIjqR4AGvB6Jp625C7t+i9sgSmO9/9Qxo2HzaUj4jzfNbAFuqIa+34rOj2ypC5OK4QBtgn9HlUQqfUxZEFEk4hD7IQE+po5/39cuCnF3j9xWA52WsdN5QWLaW5WAz6SNsHuAq4IeF/l+r/aWnpydDn9eWbJcEFwNXO5wOxBsGpNUCApO32Fsk3+ATrs19RzVJpRZF28Ujn/Rhtb3a+K8RmbVAgoYYdxPbVaAKlhav5fwTOL8AU/KvzeUgCv2xD5/MBWG/VNDg3JMxirZdGCcyLNA7tkTUomRoUwQAbk+n6vMiJQN3tRHHWkSCYVqCDmeaawvHsBTU0bvkYqBsWoQtwYoHnvFrjuVw010XBkihc7LyfjHW1LgRHOY5wV6yx8ZtJNcDboc/XUftQjOQ71Xl/T0jCvROydQuNZqXxS4aENO60FPddnSbRMaHPDxd4nEosZH2I7jWO+JuJUJP6Q/kiVr/EmLx5B29s6POZIpQ2tYiYK4rwIUY4728L/ebat8emPG7DAgizfcguvryao0BpfIo/OO/frAGhtlPo84Qij/cf5/2+aW5+KVUzjEdgHYpfB05R+KlUaI+Fttro1Vqfm0sqBK+W+q011kPfvd6kGOgQaiXwYej3B0NSfKcizLLOil50JNMlelVFQrYT4bsNdF8FrkjpLxXLALn8r+6ha6tubBv6PLfI473svO8QpZUb5eGeneSRu3U//fS6SZ8fx5IjxXDrM9X4EMM4w3n/j5h9HnQiM2cD/yvgOhoD36W4rlEh06y2mZKTa+Ba3NVtZpfgeF9GCNpZaezHiViR0ynEt/reX0zyCytvPdmkJlDjkGaLS5ePdt7vRs20kW9HCYq7CkDDhI55ZYJjfa9nsUy+zBJszYOf9JqPxfHXjvm/W2dWigUKwzmDlmk0gIu/67UJlqEbSnZiBCxxdDGWydw+wrTIhU+wAqqGkkgrNJDLHeIOMqgV+r0P6Re8dqNUU8jOHLp4SYPXwnGary/gAQQCYZlDGMuxyFoPLD7dUfschsXbNyXd4nVpQ8hJ92+QkFFcWuro/Lcix/NplkCQNasG5l5eKAMECJbjuUiaYSesQm/PEBd/oFDXjBSE+U7Ka3GL4ZJiZMjkyIXRjrk0MiEDuAO8CMtc5sMOMgGbimg+xlaSmb+StWVYeuYrEFyKVZWuqnMsdRgesnNLcWbX3JC5Uiw6hj7PL5YBCD3g8Xq1A/6F1WMEuIscGbgipVj4P0n+3zWktc6Vabc8JJ2jBq8jsJG0RtKIyrKE9/EiFm93y8FvJD6nUuoo0O8J99s4wT4bJXxeDXIIWHcsVxGdFYpNQ5/npQmBpcE8rP5nkvPdzlRf2LSQB39S6PPaemAby7TrjS0zGrw6h/a/IOU1pQnNziI7HDs8x75LIkzPYsyCXMumumbsPiV8VnF0Fw429C+SRtwI3gf5JFYp8OfQ5x41xABJmOG4Is83LME+S2PeJ0G4FLpLzH7hYETnlOcJmzI/5Nj3gdB5WhU4dhsk3O+90OcRRTyv5mTXIT2UlAF2U/hoOlbTkwaf5okklNIEapjClOsdenhr6D+NyF2y3C10nEPynGdZEQ8szDBxJSjh8OAeKc8Trq3P5aeNKUALRmGfFNrbJdTBRfgC54Y+35aUAb6Rw9JVpkGamVarhT4njYM3qGYGcEsansPCdcsSEOz0UETm/BSMnPae+keYRXFwk1InpzyPm2uYGWFSuagE/ut8PovC1kG+MIXAuyj0+f4Cztc+dM4nouz/OAaYQnbM97YUJw6rrM8T/q9YUywfsR0ecjDTwK2D6kny6ZJpGeA85/3X5F7h3Y1grYtl6ZNgsLRhgNEJ/hN2xtNG60an9AWnYnMJXIvk4pTnDJtSx6clvDNDtt9TCU66c0i63JLigqsz0XRQSPI8lfL/9+QYmzCWF8DUnbDwYUWMlI7Cw8C3oWscnOc/u5Bd47UUm6WVD7PJLiTrKj+kR8KxO64Ak3c42fX/lwD3JRjT7pL07nyKo8kxlyDugHeRPVF6T2mFE0NOVwts6tlY4Hnn+59SquZC6vmThkHPdt7fWeB5HivA5GirBzkMS3AdotfheiiXYQVms8iufx9Lsimlu4c+j5V0Hi6ns6OOOxTL6D8X2n9QCkf9DrJnWrXHSiNe0P111/12xOp5rtGxj4ixJJL4fBuTXRZ+mEzWW8XMa5MJTw/HkpdTdB0BriTP5Ph8XSGeIKaKLgd+xOKvM1MQcH/SF1s9QqZa8UUxYhgdQk7j5mSHapNia7InrcRd7+kkny0VhbuxOvak6Au8VcB5hpBnqmAM/kjCbgsOfsamx+4H/E3fbShTJx+aiQZ3K+Baj5DWKMr23g+bkTMr4UlvkpM0k5pFnL19SkgrTSrw+OFS4HNKbMq9gHWiOCrl/97GIm33Jtz/afkw4wq8zjtlsj2ScP/LsGTWVxQW6ftFmm4AVeeo5NJWzZIQfxIN4GI9aYM+MoMaYanlz7EERlrbeiAW6muA9R76PeX/N5AaXCGGi2rutJlU4nIs3DetCCbrLpUbNNCKeiBtdM7lWB1MY5l3DTVebn3TfOALSlP1GGAP+WLrYYVf8xXJehkrt/i9hOeqkIDcVc+huezvKTpXWEO2UBChEVZSXwiaSBtsi1WOtpSGmSIT7+XUkjMFA3h41Dv45rgengE8PDwDeHiUIf4f0jfFpZNnr8kAAAAASUVORK5CYII=" alt="โลโก้ ShabuGo"></span><div><h1>ShabuGo POS</h1><small>ชาบูเสียบไม้ Delivery</small></div></div>
+ <nav id="nav">
+  <button data-v="pos" aria-current="page">หน้าร้าน</button>
+  <button data-v="orders">ออเดอร์</button>
+  <button data-v="stock">สต็อก</button>
+  <button data-v="report">สรุปกำไร</button>
+  <button data-v="settings">ตั้งค่า</button>
+ </nav>
+</div></header>
+
+<main>
+<p class="mode" id="mode">กำลังเชื่อมต่อข้อมูลร้าน...</p>
+<div class="net" id="net" data-s="on"><i></i><span id="nett">กำลังเชื่อมต่อ</span><button type="button" id="conn">ตั้งค่าการเชื่อมต่อ</button></div>
+
+<section class="view" id="v-pos">
+ <div class="pos">
+  <div>
+   <div class="chs" id="chs"></div>
+   <div class="lbl">เซ็ตและชุด</div>
+   <div class="sets" id="sets"></div>
+   <div class="chs" id="cats" style="margin-top:16px"></div>
+   <div class="grid" id="items"></div>
+  </div>
+  <aside class="cart" id="cart">
+   <h2>ตะกร้า <small id="chname"></small></h2>
+   <div class="lines" id="lines"></div>
+   <div class="f"><label for="ref">เลขออเดอร์ในแอป (ถ้ามี)</label><input id="ref" placeholder="เช่น GF-1234" autocomplete="off"></div>
+   <div class="sum" id="sum"></div>
+   <div class="row" style="margin-top:12px">
+    <button class="btn2" id="clear" style="flex:0 0 auto">ล้าง</button>
+    <button class="btn" id="pay" style="flex:1">ปิดบิล</button>
+   </div>
+  </aside>
+ </div>
+ <button class="cartbar" id="cartbar" hidden></button>
+</section>
+
+<section class="view" id="v-orders" hidden>
+ <div class="tools"><h2>ออเดอร์วันนี้</h2><input type="date" id="odate" style="width:auto"></div>
+ <div class="scroll"><table class="stack" id="otab"></table></div>
+</section>
+
+<section class="view" id="v-stock" hidden>
+ <div class="tools"><h2>สต็อกวัตถุดิบ</h2>
+  <button class="chip" id="lowonly" aria-pressed="false">เฉพาะใกล้หมด</button>
+ </div>
+ <p class="note">ขายแล้วระบบตัดของตามจำนวนที่ใช้ต่อไม้ กด "รับเข้า" เมื่อซื้อของมา หรือ "นับจริง" เพื่อแก้ยอดให้ตรงกับของในตู้</p>
+ <div class="scroll"><table class="stack" id="stab"></table></div>
+</section>
+
+<section class="view" id="v-report" hidden>
+ <div class="tools"><h2 id="rtitle">สรุปกำไร</h2><div id="rmode" role="group" aria-label="ช่วงเวลา" style="display:flex;gap:6px"><button class="chip" data-rm="day" aria-pressed="true">รายวัน</button><button class="chip" data-rm="month" aria-pressed="false">รายเดือน</button></div><input type="date" id="rdate" style="width:auto" aria-label="วันที่"><input type="month" id="rmonth" style="width:auto" aria-label="เดือน" hidden><button class="btn2" id="csv">คัดลอกเป็น CSV</button></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="two">
+  <div class="card" id="c7"><h3>กำไรขั้นต้น 7 วัน</h3><div class="days" id="days"></div></div>
+  <div class="card wide" id="cm" hidden><h3>กำไรขั้นต้นแต่ละวันในเดือน</h3><div class="mdays" id="mdays"></div></div>
+  <div class="card wide" id="ct" hidden><h3>ตารางยอดรายวัน</h3><div class="scroll"><table class="stack" id="mtable"></table></div></div>
+  <div class="card"><h3>ยอดขายตามช่องทาง</h3><div id="bych"></div></div>
+  <div class="card"><h3>ขายดี (จำนวนไม้ รวมในเซ็ต)</h3><div id="top"></div></div>
+  <div class="card"><h3>เงินแต่ละบาทไปไหน</h3><div id="split"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-settings" hidden>
+ <div class="tools"><h2>ตั้งค่า</h2></div>
+ <div class="two">
+  <div class="card">
+   <h3>ค่า GP และต้นทุนต่อออเดอร์</h3>
+   <div id="cfgf"></div>
+   <button class="btn" id="savecfg" style="margin-top:8px">บันทึกตั้งค่า</button>
+  </div>
+  <div class="card">
+   <h3>อัปเดตราคาจาก Google Sheets</h3>
+   <p class="note">ดึงราคาซื้อและขนาดแพ็กจากแท็บต้นทุนวัตถุดิบ กับราคาขายและจำนวนที่ใช้ต่อไม้จากแท็บเมนูรายไม้ ในชีต "ชาบูเสียบไม้ Delivery" ยอดสต็อกไม่เปลี่ยน</p>
+   <button class="btn2" id="sync">ดึงข้อมูลจากชีต</button>
+   <p class="note" id="syncmsg"></p>
+  </div>
+ </div>
+ <div class="card" style="margin-top:18px">
+  <h3>เมนูและราคาขาย</h3>
+  <p class="note">แก้ราคาหรือจำนวนที่ใช้ต่อไม้ได้ที่นี่ ติ๊กออกเพื่อซ่อนเมนูที่ของหมด</p>
+  <div class="scroll"><table class="stack" id="mtab"></table></div>
+  <button class="btn" id="savemenu" style="margin-top:10px;max-width:260px">บันทึกเมนู</button>
+ </div>
+</section>
+</main>
+
+<div class="dlg" id="dlg" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+<div class="dlg setup" id="setup" hidden><form class="box" id="setupf" role="dialog" aria-modal="true" aria-labelledby="setuph">
+ <img src="apple-touch-icon.png" alt="" width="64" height="64">
+ <h3 id="setuph">เชื่อมต่อข้อมูลร้าน</h3>
+ <p>ใส่ลิงก์สคริปต์จากชีตร้านและรหัสร้าน ทำครั้งเดียวต่อเครื่อง ทุกเครื่องที่ใส่ลิงก์เดียวกันจะเห็นยอดขายชุดเดียวกัน</p>
+ <label for="surl">ลิงก์สคริปต์<small>ได้จากขั้นตอนเปิดสคริปต์ในชีตร้าน ลงท้ายด้วย /exec</small></label>
+ <input id="surl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="https://script.google.com/macros/s/.../exec">
+ <label for="spin">รหัสร้าน<small>รหัสเดียวกับที่ตั้งไว้ในบรรทัด PIN ของสคริปต์</small></label>
+ <input id="spin" type="password" autocomplete="off" required>
+ <p class="err" id="serr" role="alert"></p>
+ <div class="row"><button class="btn" type="submit" id="sgo" style="flex:1">เชื่อมต่อ</button><button class="btn2" type="button" id="sno">ปิด</button></div>
+</form></div>
+
+<script>
+{
+const DEF = null;
+const DEFSTOCK = null;
+const LOGO = document.querySelector('.brand img').src;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b2 = n => (Math.round(n*100)/100).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const b0 = n => Math.round(n).toLocaleString('th-TH');
+const num = n => (Math.round(n*100)/100).toLocaleString('th-TH',{maximumFractionDigits:2});
+const pad = n => String(n).padStart(2,'0');
+const dkey = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => dkey(new Date());
+const daysBack = n => { const a=[]; for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(dkey(d));} return a; };
+const STICK = new Set(['เนื้อสัตว์','ทะเล','ลูกชิ้น/เต้าหู้','ผัก/เห็ด']);
+const PICKC = new Set(['เนื้อสัตว์','ทะเล','ลูกชิ้น/เต้าหู้']);
+
+let db = null, demo = false;
+let CAT = null, STOCK = null, DAYS = {}; // DAYS[date] = {date, orders:[], recv:[], adj:[]}
+let ch = 'grab', catF = 'ทั้งหมด', cart = [], lowOnly = false;
+let busy = Promise.resolve(); const asked = new Set();
+const queue = fn => (busy = busy.then(fn).catch(e => { toast('บันทึกไม่สำเร็จ: '+(e?.code||e?.message||e)); }));
+
+const toast = m => { const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,2600); };
+const ing = id => CAT.ings.find(x=>x.id===id);
+const menu = id => CAT.menu.find(x=>x.id===id);
+const uc = i => i && i.pq ? i.pp/i.pq : 0;
+const chObj = () => CAT.cfg.ch.find(c=>c.id===ch) || CAT.cfg.ch[0];
+
+/* ---------- storage ---------- */
+function saveLocal(){ if(!demo) return; try{ localStorage.setItem('shabugo-demo', JSON.stringify({CAT,STOCK,DAYS})); }catch(e){} }
+const pend={};
+const mark = (...ks) => { for(const k of ks) pend[k]=(pend[k]||0)+1; };
+async function put(k, path, obj){ try{ if(!demo) await db.doc(path).set(JSON.parse(JSON.stringify(obj))); else saveLocal(); } finally { pend[k]=Math.max(0,(pend[k]||1)-1); } }
+const putCat = () => put('cat','shop/catalog',CAT);
+const putStock = () => put('stock','shop/stock',STOCK);
+const putDay = d => put('day:'+d,'days/'+d,DAYS[d]);
+const dayObj = d => DAYS[d] || (DAYS[d] = {date:d, orders:[], recv:[], adj:[]});
+
+function startDemo(why){
+ demo = true;
+ let s=null; try{ s=JSON.parse(localStorage.getItem('shabugo-demo')||'null'); }catch(e){}
+ CAT = s?.CAT || JSON.parse(JSON.stringify(DEF));
+ STOCK = s?.STOCK || JSON.parse(JSON.stringify(DEFSTOCK));
+ DAYS = s?.DAYS || {};
+ $('#mode').innerHTML = '<b>โหมดทดลอง</b> ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น'+(why?' ('+esc(why)+')':'');
+ renderAll();
+}
+
+/* ---------- shop data in Google Sheets (via the shop's Apps Script) ---------- */
+const GS = (() => {
+ const CK='shabugo-conn', OK='shabugo-outbox', BK='shabugo-cache';
+ const ld=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v??d; }catch(e){ return d; } };
+ const sv=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+ const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+ const r3=v=>Math.round(v*1000)/1000;
+ let cfg=ld(CK,null);
+ let ob=Object.assign({sets:{},stock:{},fly:null}, ld(OK,{}));
+ let cache=ld(BK,{});
+ let appBase=null, lastRev=-1, loaded=false, watchers=[], flushing=null, state='on', err='', started=false;
+ const okUrl=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(u||'').trim());
+
+ async function call(action,data,c=cfg){
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),25000);
+  let r;
+  try{ r=await fetch(c.url,{method:'POST',body:JSON.stringify(Object.assign({pin:c.pin,action},data||{})),signal:ctl.signal,redirect:'follow'}); }
+  catch(e){ const x=new Error('offline'); x.net=true; throw x; }
+  finally{ clearTimeout(to); }
+  let j; try{ j=await r.json(); }catch(e){ const x=new Error('bad-response'); x.code='bad-response'; x.net=r.status>=500; throw x; }
+  if(!j.ok){ const x=new Error(j.error||'error'); x.code=j.error||'error'; throw x; }
+  return j;
+ }
+ const pendN=()=>Object.keys(ob.sets).length+(Object.keys(ob.stock).length||ob.fly?1:0);
+ function prune(){
+  const keep=new Date(); keep.setDate(keep.getDate()-35);
+  const min=keep.getFullYear()+'-'+String(keep.getMonth()+1).padStart(2,'0')+'-'+String(keep.getDate()).padStart(2,'0');
+  for(const p of Object.keys(cache)) if(p.startsWith('days/') && p.slice(5)<min) delete cache[p];
+  sv(BK,cache);
+ }
+ function view(path){
+  if(path==='shop/stock'){
+   if(!cache[path] && !pendN()) return null;
+   const b=clone(cache[path]||{q:{}}); b.q=b.q||{};
+   const add=d=>{ for(const k in d) b.q[k]=r3((+b.q[k]||0)+d[k]); };
+   if(ob.fly) add(ob.fly.delta); add(ob.stock);
+   return b;
+  }
+  if(ob.sets[path]) return clone(ob.sets[path]);
+  return cache[path]!==undefined ? clone(cache[path]) : null;
+ }
+ const snap=(path,fromCache)=>{ const d=view(path); if(path==='shop/stock' && d && !pend.stock) appBase=clone(d); return {id:path.split('/').pop(), exists:d!=null, data:()=>d, metadata:{fromCache}}; };
+ function known(col,min){
+  const pre=col+'/'; const set=new Set([...Object.keys(cache),...Object.keys(ob.sets)]);
+  return [...set].filter(p=>p.startsWith(pre) && (!min || p.slice(pre.length)>=min)).sort();
+ }
+ function notify(){
+  for(const w of watchers){
+   try{
+    if(w.doc) w.cb(snap(w.doc,!loaded));
+    else w.cb({docs:known(w.col,w.min).map(p=>snap(p,!loaded))});
+   }catch(e){ console.error(e); }
+  }
+ }
+ const msg={ 'wrong-pin':'รหัสร้านไม่ถูกต้อง', 'pin-not-set':'ยังไม่ได้ตั้งรหัสร้านในสคริปต์', 'bad-response':'ลิงก์นี้ตอบกลับไม่ใช่ข้อมูลร้าน ตรวจว่าตั้งสิทธิ์สคริปต์เป็น ทุกคน', 'offline':'ต่ออินเทอร์เน็ตไม่ได้' };
+ const why=e=>msg[e?.code||e?.message]||('เกิดข้อผิดพลาด: '+(e?.code||e?.message||e));
+ function status(){
+  const n=pendN(); const el=document.getElementById('net'), t=document.getElementById('nett');
+  if(!el) return;
+  el.dataset.s=state;
+  t.textContent = state==='err' ? err : state==='off' ? ('ออฟไลน์ ขายต่อได้ ระบบจะส่งเข้าชีตเองเมื่อเน็ตกลับมา'+(n?' (รอส่ง '+n+' รายการ)':'')) : (n?'กำลังบันทึกเข้าชีต...':'เชื่อมต่อชีตร้านแล้ว');
+ }
+ function seen(j){ if(j.before===lastRev) lastRev=j.rev; }
+ function fail(e){ if(e.net) state='off'; else { state='err'; err=why(e); } status(); }
+
+ function flush(){
+  if(flushing) return flushing.then(()=>pendN()?flush():undefined);
+  flushing=(async()=>{
+   try{
+    for(const p of Object.keys(ob.sets)){
+     const data=ob.sets[p];
+     const j=await call('set',{path:p,data});
+     if(ob.sets[p]===data) delete ob.sets[p];
+     cache[p]=j.data; seen(j); sv(OK,ob);
+    }
+    if(!ob.fly && Object.keys(ob.stock).length){ ob.fly={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8), delta:ob.stock}; ob.stock={}; sv(OK,ob); }
+    if(ob.fly){
+     const j=await call('stock',{delta:ob.fly.delta, op:ob.fly.id});
+     ob.fly=null; cache['shop/stock']=j.data; seen(j); sv(OK,ob);
+    }
+    state='on'; prune();
+   }catch(e){ fail(e); if(!e.net) throw e; }
+   finally{ flushing=null; status(); notify(); }
+  })();
+  return flushing;
+ }
+ async function set(path,obj){
+  obj=clone(obj);
+  if(path==='shop/stock'){
+   // send only what this device changed, so sales from another device are kept
+   const cur=appBase||view(path)||{q:{}}; cur.q=cur.q||{};
+   for(const k of Object.keys(obj.q||{})){ const d=(+obj.q[k]||0)-(+cur.q[k]||0); if(Math.abs(d)>1e-9) ob.stock[k]=r3((ob.stock[k]||0)+d); }
+   appBase=clone(obj);
+   for(const k of Object.keys(ob.stock)) if(Math.abs(ob.stock[k])<1e-9) delete ob.stock[k];
+  } else ob.sets[path]=obj;
+  sv(OK,ob); status();
+  return flush();
+ }
+ async function pull(){
+  const docs=[...new Set(watchers.filter(w=>w.doc).map(w=>w.doc))];
+  const queries=watchers.filter(w=>w.col).map(w=>({col:w.col,min:w.min}));
+  const j=await call('pull',{docs,queries});
+  for(const p of docs) if(!(p in j.data)) delete cache[p];
+  for(const [p,d] of Object.entries(j.data)) cache[p]=d;
+  lastRev=j.rev; loaded=true; state='on'; prune(); status(); notify();
+ }
+ let polling=null;
+ function poll(force){
+  if(!cfg || (document.hidden && !force)) return polling;
+  if(polling) return polling;
+  polling=(async()=>{
+   try{
+    if(pendN()) await flush();
+    if(force || !loaded){ await pull(); return; }
+    const r=await call('rev',{});
+    state='on'; status();
+    if(r.rev!==lastRev) await pull();
+   }catch(e){
+    fail(e);
+    if(!loaded && !e.net) for(const w of watchers) if(w.err) w.err(e);
+   }finally{ polling=null; }
+  })();
+  return polling;
+ }
+ function start(){
+  if(started) return; started=true;
+  setInterval(()=>poll(false),20000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(false); });
+  addEventListener('online',()=>poll(true));
+  setTimeout(()=>poll(true),0);
+ }
+ const watch=w=>{ watchers.push(w); setTimeout(()=>{ if(Object.keys(cache).length||pendN()) w.doc?w.cb(snap(w.doc,true)):w.cb({docs:known(w.col,w.min).map(p=>snap(p,true))}); },0); start(); return ()=>{ watchers=watchers.filter(x=>x!==w); }; };
+ const api={
+  doc:path=>({
+   onSnapshot:(cb,er)=>watch({doc:path,cb,err:er}),
+   set:obj=>set(path,obj),
+   get:async()=>{ const j=await call('pull',{docs:[path]}); if(j.data[path]!==undefined){ cache[path]=j.data[path]; prune(); } return snap(path,false); }
+  }),
+  collection:col=>({
+   where:(f,op,min)=>({
+    onSnapshot:(cb,er)=>watch({col,min,cb,err:er}),
+    get:async()=>{ const j=await call('pull',{queries:[{col,min}]}); const out=[]; for(const [p,d] of Object.entries(j.data)){ out.push({id:p.split('/').pop(), exists:true, data:()=>clone(ob.sets[p]||d), metadata:{fromCache:false}}); } return {docs:out}; }
+   })
+  })
+ };
+ return {
+  api, okUrl, why, call, status,
+  connect:()=>Promise.resolve(cfg && okUrl(cfg.url) ? api : null),
+  cfg:()=>cfg,
+  save:c=>{ cfg=c; sv(CK,c); },
+  values:async range=>{ const j=await call('values',{range}); return j.values; }
+ };
+})();
+
+function openSetup(m){
+ const c=GS.cfg()||{};
+ $('#surl').value=c.url||''; $('#spin').value=c.pin||'';
+ $('#serr').textContent=m||''; $('#sno').hidden=!c.url;
+ $('#setup').hidden=false; setTimeout(()=>(c.url?$('#spin'):$('#surl')).focus(),50);
+ if(!c.url) $('#mode').textContent='ยังไม่ได้เชื่อมต่อข้อมูลร้าน';
+}
+function connErr(e){ if(e?.code==='wrong-pin'||e?.code==='pin-not-set'||e?.code==='bad-response') openSetup(GS.why(e)); else $('#mode').textContent='ยังเชื่อมต่อข้อมูลร้านไม่ได้: '+GS.why(e); }
+$('#conn').onclick=()=>openSetup('');
+$('#sno').onclick=()=>{ $('#setup').hidden=true; };
+$('#setupf').onsubmit=async ev=>{
+ ev.preventDefault();
+ const url=$('#surl').value.trim(), pin=$('#spin').value.trim();
+ if(!GS.okUrl(url)){ $('#serr').textContent='ลิงก์ต้องขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้ายด้วย /exec'; return; }
+ $('#sgo').disabled=true; $('#serr').textContent='กำลังตรวจสอบ...';
+ try{ await GS.call('rev',{}, {url,pin}); GS.save({url,pin}); $('#serr').textContent='เชื่อมต่อสำเร็จ'; setTimeout(()=>location.reload(),400); }
+ catch(e){ $('#serr').textContent=GS.why(e); }
+ finally{ $('#sgo').disabled=false; }
+};
+
+GS.connect().then(d => {
+ if(!d){ openSetup(''); return; }
+ db = d; if(demo){ demo=false; CAT=null; STOCK=null; DAYS={}; }
+ const timer = setTimeout(()=>{ if(!CAT) $('#mode').textContent='ยังเชื่อมต่อข้อมูลร้านไม่ได้ กำลังลองอยู่...'; }, 10000);
+ let gotCat=false;
+ db.doc('shop/catalog').onSnapshot(s => {
+  if(!s.exists){
+   if(s.metadata.fromCache) return;
+   clearTimeout(timer);
+   $('#mode').textContent = 'ยังไม่มีเมนูในชีตร้าน (แท็บ POS_Data) ส่งข้อความหา Claude ให้ใส่เมนูตั้งต้นให้ได้';
+   return;
+  }
+  if(pend.cat) return;
+  CAT = JSON.parse(JSON.stringify(s.data()));
+  if(!s.metadata.fromCache){ clearTimeout(timer); gotCat=true; $('#mode').textContent='ข้อมูลร้านเก็บใน Google Sheets ของร้าน เปิดจากเครื่องไหนก็เห็นยอดเดียวกัน'; }
+  renderAll();
+ }, e => { clearTimeout(timer); connErr(e); });
+ db.doc('shop/stock').onSnapshot(s => { if(pend.stock) return; STOCK = s.exists ? JSON.parse(JSON.stringify(s.data())) : (STOCK||{q:{}}); renderAll(); }, ()=>{});
+ db.collection('days').where('date','>=',daysBack(7)[0]).onSnapshot(q => {
+  for(const s of q.docs){ if(pend['day:'+s.id]) continue; DAYS[s.id] = JSON.parse(JSON.stringify(s.data())); }
+  renderAll();
+ }, ()=>{});
+});
+
+/* ---------- costing ---------- */
+function partsOf(line){ return line.k==='set' ? line.parts : [{m:line.m,q:1}]; }
+function costParts(parts){
+ let c=0, sticks=0; const use={};
+ for(const p of parts){
+  const m=menu(p.m); if(!m) continue; const i=ing(m.i);
+  c += p.q*m.use*uc(i);
+  if(STICK.has(m.c)) sticks += p.q;
+  if(i) use[i.id]=(use[i.id]||0)+p.q*m.use;
+ }
+ return {c, sticks, use};
+}
+function quote(lines, chId){
+ const cfg=CAT.cfg, chn=cfg.ch.find(c=>c.id===chId)||cfg.ch[0];
+ let total=0, mat=0, sticks=0; const use={};
+ for(const l of lines){
+  total += l.p*l.qty;
+  const r=costParts(partsOf(l));
+  mat += r.c*l.qty; sticks += r.sticks*l.qty;
+  for(const k in r.use) use[k]=(use[k]||0)+r.use[k]*l.qty;
+ }
+ const stick = sticks*(+cfg.stick||0);
+ const pack = lines.length ? (+cfg.pack||0) : 0;
+ const gp = total*(+chn.gp||0)/100*(1+(+cfg.vat||0)/100);
+ const net = total-gp;
+ return {total, gp, net, mat, stick, pack, profit: net-mat-stick-pack, use};
+}
+
+/* ---------- POS ---------- */
+function renderChannels(){
+ $('#chs').innerHTML = CAT.cfg.ch.map(c=>`<button class="chip" data-ch="${esc(c.id)}" aria-pressed="${c.id===ch}">${esc(c.n)}<small>${c.gp?`หัก ${num(c.gp*(1+(+CAT.cfg.vat||0)/100))}%`:'ไม่หัก GP'}</small></button>`).join('');
+ $('#chname').textContent = chObj().n;
+}
+function stockOK(m, q=1){ const i=ing(m.i); if(!i||!STOCK) return true; return (STOCK.q[i.id]??0) >= m.use*q - 1e-9; }
+function inCart(mid){ let n=0; for(const l of cart) for(const p of partsOf(l)) if(p.m===mid) n+=p.q*l.qty; return n; }
+function renderMenu(){
+ const cats=['ทั้งหมด',...new Set(CAT.menu.map(m=>m.c))];
+ $('#cats').innerHTML = cats.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===catF}">${esc(c)}</button>`).join('');
+ $('#sets').innerHTML = CAT.sets.map(s=>{
+  const desc = s.pick ? `เลือก ${s.pick} ไม้ + ซุป น้ำจิ้ม ผัก วุ้นเส้น` : s.inc.map(p=>menu(p.m)?.n).filter(Boolean).slice(0,4).join(', ')+'...';
+  return `<button class="set" data-set="${esc(s.id)}"><b>${esc(s.n)}</b><span>${esc(desc)}</span><em>฿${b0(s.p)}</em></button>`;
+ }).join('');
+ const list = CAT.menu.filter(m=>!m.off && (catF==='ทั้งหมด'||m.c===catF));
+ $('#items').innerHTML = list.map(m=>{
+  const need = inCart(m.id)+1, ok = stockOK(m, need);
+  const n = inCart(m.id);
+  return `<button class="it${ok?'':' out'}" data-m="${esc(m.id)}">${n?`<span class="n">${num(n)}</span>`:''}<b>${esc(m.n)}</b>${ok?'':'<i>ของไม่พอ</i>'}<em>฿${b0(m.p)}</em></button>`;
+ }).join('') || '<p class="empty">ไม่มีเมนูในหมวดนี้</p>';
+}
+function lineDesc(l){
+ if(l.k!=='set') return '';
+ const agg={}; for(const p of l.parts){ agg[p.m]=(agg[p.m]||0)+p.q; }
+ return Object.entries(agg).map(([m,q])=>(menu(m)?.n||'?')+(q>1?' ×'+num(q):'')).join(', ');
+}
+function renderCart(){
+ $('#lines').innerHTML = cart.length ? cart.map((l,i)=>`<div class="ln"><b>${esc(l.n)}</b><div class="qty"><button data-dec="${i}" aria-label="ลด">−</button><span>${l.qty}</span><button data-inc="${i}" aria-label="เพิ่ม">+</button></div>${l.k==='set'?`<p>${esc(lineDesc(l))}</p>`:''}<p>฿${b2(l.p*l.qty)}</p></div>`).join('') : '<p class="empty">แตะเมนูหรือเซ็ตเพื่อเพิ่มลงตะกร้า</p>';
+ const q = quote(cart, ch);
+ $('#sum').innerHTML = `<span>ยอดขาย</span><span class="big">฿${b2(q.total)}</span>
+  <span>แอปหัก GP+VAT</span><span>−${b2(q.gp)}</span>
+  <span>ร้านได้รับจริง</span><span>${b2(q.net)}</span>
+  <span>ต้นทุนวัตถุดิบ + ไม้ + แพ็กเกจ</span><span>−${b2(q.mat+q.stick+q.pack)}</span>
+  <span>กำไรขั้นต้นออเดอร์นี้</span><span class="${q.profit<0?'neg':'pf'}">${b2(q.profit)}</span>`;
+ $('#pay').disabled = !cart.length;
+ const cnt = cart.reduce((a,l)=>a+l.qty,0);
+ $('#cartbar').hidden = !cart.length;
+ $('#cartbar').innerHTML = `<span>ตะกร้า ${cnt} รายการ</span><span>฿${b2(q.total)} ›</span>`;
+}
+function addItem(mid){
+ const m=menu(mid); if(!m) return;
+ if(!stockOK(m, inCart(mid)+1)) toast('สต็อก '+m.n+' ไม่พอ แต่เพิ่มให้แล้ว เช็คของในตู้อีกครั้ง');
+ const l=cart.find(x=>x.k==='item'&&x.m===mid);
+ if(l) l.qty++; else cart.push({k:'item', m:mid, n:m.n, p:m.p, qty:1});
+ renderCart(); renderMenu();
+}
+function addSet(sid){
+ const s=CAT.sets.find(x=>x.id===sid); if(!s) return;
+ if(!s.pick){
+  const key=s.id; const l=cart.find(x=>x.k==='set'&&x.key===key);
+  if(l) l.qty++; else cart.push({k:'set', key, sid:s.id, n:s.n, p:s.p, qty:1, parts:s.inc.map(p=>({...p}))});
+  renderCart(); renderMenu(); return;
+ }
+ pickSet(s);
+}
+function pickSet(s){
+ const choices = CAT.menu.filter(m=>!m.off && PICKC.has(m.c) && m.p<=15);
+ const sel={};
+ const soups = CAT.menu.filter(m=>m.c==='ซุป/น้ำจิ้ม' && /ซุป/.test(m.n) && !m.off);
+ let soup = soups.find(m=>/น้ำดำ/.test(m.n))?.id || soups[0]?.id;
+ const draw = () => {
+  const tot = Object.values(sel).reduce((a,b)=>a+b,0);
+  $('#box').innerHTML = `<h3>${esc(s.n)}</h3><p class="note">เลือกไม้ราคา 15 บาท ให้ครบ ${s.pick} ไม้ (เลือกแล้ว <b>${tot}</b>) รวม ผักรวม วุ้นเส้น น้ำจิ้มสุกี้${s.soup?' และซุป 1 ถุง':''}</p>
+  ${s.soup?`<div class="f"><label for="soup">ซุป</label><select id="soup">${soups.map(m=>`<option value="${esc(m.id)}"${m.id===soup?' selected':''}>${esc(m.n)}</option>`).join('')}</select></div>`:''}
+  <div class="picks">${choices.map(m=>`<div class="pk"><b>${esc(m.n)}</b><div class="qty"><button data-pd="${esc(m.id)}" aria-label="ลด">−</button><span>${sel[m.id]||0}</span><button data-pi="${esc(m.id)}" aria-label="เพิ่ม"${tot>=s.pick?' disabled':''}>+</button></div></div>`).join('')}</div>
+  <div class="row"><button class="btn2" data-close>ยกเลิก</button><button class="btn2" id="rnd">สุ่มให้ครบ</button><button class="btn" id="okset" style="flex:1"${tot===s.pick?'':' disabled'}>เพิ่มลงตะกร้า</button></div>`;
+  $('#soup')?.addEventListener('change', e=>{ soup=e.target.value; });
+  $('#rnd').onclick = () => { let t=Object.values(sel).reduce((a,b)=>a+b,0); const pop=choices.filter(m=>stockOK(m)); let k=0; while(t<s.pick && pop.length){ const m=pop[k++%pop.length]; sel[m.id]=(sel[m.id]||0)+1; t++; } draw(); };
+  $('#okset').onclick = () => {
+   const parts = Object.entries(sel).filter(([,q])=>q>0).map(([m,q])=>({m,q})).concat(s.inc.map(p=>({...p})));
+   if(s.soup && soup) parts.push({m:soup,q:1});
+   cart.push({k:'set', key:s.id+':'+Date.now(), sid:s.id, n:s.n, p:s.p, qty:1, parts});
+   closeDlg(); renderCart(); renderMenu();
+  };
+ };
+ $('#box').onclick = e => {
+  const i=e.target.closest('[data-pi]'), d=e.target.closest('[data-pd]');
+  if(i){ sel[i.dataset.pi]=(sel[i.dataset.pi]||0)+1; draw(); }
+  if(d && sel[d.dataset.pd]){ sel[d.dataset.pd]--; draw(); }
+  if(e.target.closest('[data-close]')) closeDlg();
+ };
+ draw(); openDlg();
+}
+function openDlg(){ $('#dlg').hidden=false; setTimeout(()=>$('#box').querySelector('button,select,input')?.focus(),0); }
+function closeDlg(){ $('#dlg').hidden=true; $('#box').onclick=null; $('#box').innerHTML=''; }
+$('#dlg').addEventListener('click', e=>{ if(e.target.id==='dlg') closeDlg(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#dlg').hidden) closeDlg(); });
+
+function checkout(){
+ if(!cart.length) return;
+ const d=today(), day=dayObj(d);
+ const q=quote(cart, ch);
+ const no = (day.orders.reduce((a,o)=>Math.max(a,o.no||0),0))+1;
+ const o = {id:'o'+Date.now().toString(36), no, t:Date.now(), ch, chn:chObj().n, ref:$('#ref').value.trim().slice(0,40), st:'new',
+  lines: cart.map(l=>({n:l.n, qty:l.qty, p:l.p, k:l.k, parts:partsOf(l).map(p=>({m:p.m, n:menu(p.m)?.n||'', q:p.q}))})),
+  total:q.total, gp:q.gp, net:q.net, mat:q.mat, stick:q.stick, pack:q.pack, profit:q.profit, use:q.use};
+ day.orders.push(o);
+ for(const k in q.use) STOCK.q[k] = (STOCK.q[k]??0) - q.use[k];
+ mark('stock','day:'+d); queue(async()=>{ await putStock(); await putDay(d); });
+ const done = JSON.parse(JSON.stringify(o));
+ cart=[]; $('#ref').value=''; renderAll();
+ showTicket(done);
+}
+function ticketText(o){
+ const agg={};
+ for(const l of o.lines) for(const p of l.parts) agg[p.n]=(agg[p.n]||0)+p.q*l.qty;
+ return {agg, txt:`ShabuGo #${pad(o.no)} ${o.chn}${o.ref?' '+o.ref:''}\n`+o.lines.map(l=>`${l.qty} x ${l.n}  ${b2(l.p*l.qty)}`).join('\n')+`\nรวม ${b2(o.total)} บาท\n-- จัดของ --\n`+Object.entries(agg).map(([n,q])=>`${n} x ${num(q)}`).join('\n')};
+}
+function showTicket(o){
+ const {agg, txt} = ticketText(o);
+ const t = new Date(o.t);
+ $('#box').innerHTML = `<h3>ปิดบิลแล้ว</h3>
+ <div class="ticket"><img class="logo-ink" src="${LOGO}" alt=""><h4>ออเดอร์ #${pad(o.no)}</h4>
+  <div class="row" style="justify-content:space-between"><span>${esc(o.chn)}${o.ref?' · '+esc(o.ref):''}</span><span>${pad(t.getHours())}:${pad(t.getMinutes())}</span></div>
+  <ul>${o.lines.map(l=>`<li>${l.qty} × ${esc(l.n)} <b style="float:right">฿${b2(l.p*l.qty)}</b></li>`).join('')}</ul>
+  <div class="row" style="justify-content:space-between;font-weight:700"><span>รวม</span><span>฿${b2(o.total)}</span></div>
+  <div class="lbl">ใบจัดของ</div>
+  <ul>${Object.entries(agg).map(([n,q])=>`<li>${esc(n)} × ${num(q)}</li>`).join('')}</ul>
+ </div>
+ <p class="note">กำไรขั้นต้นออเดอร์นี้ ฿${b2(o.profit)} และตัดสต็อกให้แล้ว</p>
+ <div class="row"><button class="btn2" id="cpy">คัดลอกใบจัดของ</button><button class="btn" data-close style="flex:1">ออเดอร์ถัดไป</button></div>`;
+ $('#box').onclick = e => { if(e.target.closest('[data-close]')) closeDlg(); };
+ $('#cpy').onclick = () => navigator.clipboard.writeText(txt).then(()=>toast('คัดลอกแล้ว')).catch(()=>toast('คัดลอกไม่ได้ในหน้านี้'));
+ openDlg();
+}
+
+/* ---------- orders ---------- */
+function renderOrders(){
+ const d = $('#odate').value || today();
+ const day = DAYS[d];
+ const os = (day?.orders||[]).slice().sort((a,b)=>b.t-a.t);
+ if(!os.length){ $('#otab').innerHTML='<tbody><tr><td class="empty">ยังไม่มีออเดอร์วันนี้</td></tr></tbody>'; return; }
+ $('#otab').innerHTML = `<thead><tr><th>#</th><th>เวลา</th><th>ช่องทาง</th><th>รายการ</th><th class="r">ยอดขาย</th><th class="r">กำไร</th><th>สถานะ</th><th></th></tr></thead><tbody>`+
+ os.map(o=>{ const t=new Date(o.t); const st = o.st==='void'?'<span class="tag void">ยกเลิก</span>':o.st==='done'?'<span class="tag ok">ส่งแล้ว</span>':'<span class="tag new">รอจัด</span>';
+  return `<tr><td>${pad(o.no)}</td><td>${pad(t.getHours())}:${pad(t.getMinutes())}</td><td>${esc(o.chn)}${o.ref?'<br><small>'+esc(o.ref)+'</small>':''}</td><td>${o.lines.map(l=>esc(l.qty+'× '+l.n)).join('<br>')}</td><td class="r">${b2(o.total)}</td><td class="r">${o.st==='void'?'-':b2(o.profit)}</td><td>${st}</td><td><div class="row">${o.st==='new'?`<button class="btn2" data-done="${esc(o.id)}">ส่งแล้ว</button>`:''}${o.st!=='void'?`<button class="btn2" data-void="${esc(o.id)}">ยกเลิก</button>`:''}<button class="btn2" data-tk="${esc(o.id)}">ใบจัดของ</button></div></td></tr>`;}).join('')+'</tbody>';
+}
+$('#otab').addEventListener('click', e=>{
+ const d = $('#odate').value || today(); const day=DAYS[d]; if(!day) return;
+ const b=e.target.closest('button'); if(!b) return;
+ const o=day.orders.find(x=>x.id===(b.dataset.done||b.dataset.void||b.dataset.tk)); if(!o) return;
+ if(b.dataset.tk) return showTicket(o);
+ if(b.dataset.done){ o.st='done'; mark('day:'+d); queue(()=>putDay(d)); renderAll(); }
+ if(b.dataset.void){
+  $('#box').innerHTML=`<h3>ยกเลิกออเดอร์ #${pad(o.no)}?</h3><p class="note">ยอดขายของออเดอร์นี้จะไม่นับในสรุป และวัตถุดิบที่ตัดไปจะคืนเข้าสต็อก</p><div class="row"><button class="btn2" data-close>ไม่ยกเลิก</button><button class="btn" id="yv" style="flex:1">ยกเลิกออเดอร์</button></div>`;
+  $('#box').onclick=ev=>{ if(ev.target.closest('[data-close]')) closeDlg(); };
+  $('#yv').onclick=()=>{ o.st='void'; for(const k in o.use) STOCK.q[k]=(STOCK.q[k]??0)+o.use[k]; mark('stock','day:'+d); queue(async()=>{ await putStock(); await putDay(d); }); closeDlg(); renderAll(); toast('ยกเลิกแล้ว คืนสต็อกให้แล้ว'); };
+  openDlg();
+ }
+});
+
+/* ---------- stock ---------- */
+function canMake(i){ const ms=CAT.menu.filter(m=>m.i===i.id && m.use>0); if(!ms.length) return null; return Math.floor((STOCK.q[i.id]??0)/ms[0].use); }
+function renderStock(){
+ if(!STOCK) return;
+ const rows = CAT.ings.filter(i=>!lowOnly || (STOCK.q[i.id]??0) <= (i.low||0));
+ $('#stab').innerHTML = `<thead><tr><th>วัตถุดิบ</th><th class="r">คงเหลือ</th><th class="r">ทำได้อีก</th><th class="r">ต้นทุน/หน่วย</th><th>สถานะ</th><th></th></tr></thead><tbody>`+
+ rows.map(i=>{ const q=STOCK.q[i.id]??0, low=q<=(i.low||0), mk=canMake(i);
+  return `<tr><td><b>${esc(i.n)}</b><br><small>แพ็กละ ${num(i.pq)} ${esc(i.u)} · ฿${b2(i.pp)}</small></td><td class="r">${num(q)} ${esc(i.u)}<br><small>≈ ${num(q/i.pq)} แพ็ก</small></td><td class="r">${mk==null?'-':num(Math.max(0,mk))+' ไม้'}</td><td class="r">${b2(uc(i))}</td><td>${q<0?'<span class="tag low">ติดลบ</span>':low?'<span class="tag low">ใกล้หมด</span>':'<span class="tag ok">พอ</span>'}</td><td><div class="row"><button class="btn2" data-rc="${esc(i.id)}">รับเข้า</button><button class="btn2" data-ct="${esc(i.id)}">นับจริง</button></div></td></tr>`; }).join('')+'</tbody>';
+}
+$('#lowonly').onclick = e => { lowOnly=!lowOnly; e.currentTarget.setAttribute('aria-pressed', lowOnly); renderStock(); };
+$('#stab').addEventListener('click', e=>{
+ const b=e.target.closest('button'); if(!b) return;
+ const i=ing(b.dataset.rc||b.dataset.ct); if(!i) return;
+ if(b.dataset.rc){
+  $('#box').innerHTML=`<h3>รับ ${esc(i.n)} เข้าสต็อก</h3>
+  <div class="f"><label for="rp">จำนวนแพ็กที่ซื้อ</label><input id="rp" type="number" inputmode="decimal" min="0" step="any" value="1"></div>
+  <div class="f"><label for="rq">ขนาดแพ็ก (${esc(i.u)})</label><input id="rq" type="number" inputmode="decimal" min="0" step="any" value="${i.pq}"></div>
+  <div class="f"><label for="rr">ราคาซื้อต่อแพ็ก (บาท)</label><input id="rr" type="number" inputmode="decimal" min="0" step="any" value="${i.pp}"></div>
+  <div class="f"><label for="rl">เตือนใกล้หมดเมื่อเหลือต่ำกว่า (${esc(i.u)})</label><input id="rl" type="number" inputmode="decimal" min="0" step="any" value="${i.low||0}"></div>
+  <p class="note">ราคาใหม่จะใช้คิดต้นทุนของออเดอร์ต่อจากนี้</p>
+  <div class="row"><button class="btn2" data-close>ยกเลิก</button><button class="btn" id="ok" style="flex:1">บันทึกรับเข้า</button></div>`;
+  $('#box').onclick=ev=>{ if(ev.target.closest('[data-close]')) closeDlg(); };
+  $('#ok').onclick=()=>{
+   const p=+$('#rp').value, pq=+$('#rq').value, pp=+$('#rr').value, low=+$('#rl').value;
+   if(!(pq>0) || p<0 || pp<0){ toast('ใส่ตัวเลขให้ครบ'); return; }
+   const add=p*pq; i.pq=pq; i.pp=pp; i.low=low>=0?low:i.low;
+   STOCK.q[i.id]=(STOCK.q[i.id]??0)+add;
+   const d=today(); dayObj(d).recv.push({t:Date.now(), i:i.id, n:i.n, packs:p, pq, pp, cost:p*pp});
+   mark('cat','stock','day:'+d); queue(async()=>{ await putCat(); await putStock(); await putDay(d); });
+   closeDlg(); renderAll(); toast('รับเข้า '+num(add)+' '+i.u);
+  };
+  openDlg();
+ } else {
+  const cur=STOCK.q[i.id]??0;
+  $('#box').innerHTML=`<h3>นับ ${esc(i.n)} จริง</h3><p class="note">ในระบบมี ${num(cur)} ${esc(i.u)} ใส่ยอดที่นับได้จริง ส่วนต่างจะบันทึกเป็นของเสียหรือคลาดเคลื่อน</p>
+  <div class="f"><label for="cq">นับได้ (${esc(i.u)})</label><input id="cq" type="number" inputmode="decimal" min="0" step="any" value="${Math.max(0,Math.round(cur*100)/100)}"></div>
+  <div class="row"><button class="btn2" data-close>ยกเลิก</button><button class="btn" id="ok" style="flex:1">บันทึกยอด</button></div>`;
+  $('#box').onclick=ev=>{ if(ev.target.closest('[data-close]')) closeDlg(); };
+  $('#ok').onclick=()=>{
+   const v=+$('#cq').value; if(!(v>=0)){ toast('ใส่ตัวเลข'); return; }
+   const diff=v-cur; STOCK.q[i.id]=v;
+   const d=today(); dayObj(d).adj.push({t:Date.now(), i:i.id, n:i.n, diff, cost:diff*uc(i)});
+   mark('stock','day:'+d); queue(async()=>{ await putStock(); await putDay(d); });
+   closeDlg(); renderAll(); toast('แก้ยอดแล้ว');
+  };
+  openDlg();
+ }
+});
+
+/* ---------- report ---------- */
+function dayStats(d){
+ const os=(DAYS[d]?.orders||[]).filter(o=>o.st!=='void');
+ const s={n:os.length,total:0,gp:0,net:0,mat:0,stick:0,pack:0,profit:0,ch:{},top:{}};
+ for(const o of os){
+  for(const k of ['total','gp','net','mat','stick','pack','profit']) s[k]+=o[k]||0;
+  s.ch[o.chn]=(s.ch[o.chn]||0)+o.total;
+  for(const l of o.lines) for(const p of l.parts){ const m=menu(p.m); if(m && !STICK.has(m.c)) continue; s.top[p.n]=(s.top[p.n]||0)+p.q*l.qty; }
+ }
+ s.waste = (DAYS[d]?.adj||[]).reduce((a,x)=>a+(x.cost<0?-x.cost:0),0);
+ s.bought = (DAYS[d]?.recv||[]).reduce((a,x)=>a+(x.cost||0),0);
+ return s;
+}
+const bars = (obj, cls='', fmt=b0) => { const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,8); const mx=Math.max(1,...e.map(x=>x[1])); return e.length? e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div><i class="${cls}" style="width:${(v/mx*100).toFixed(1)}%"></i></div><b>${fmt(v)}</b></div>`).join('') : '<p class="empty">ยังไม่มีข้อมูล</p>'; };
+let rmode='day'; const askedM=new Set();
+const thisMonth=()=>today().slice(0,7);
+function monthDays(m){ const [y,mo]=m.split('-').map(Number); const n=new Date(y,mo,0).getDate(); const a=[]; for(let i=1;i<=n;i++) a.push(m+'-'+pad(i)); return a; }
+function loadMonth(m){
+ if(!db || demo || askedM.has(m)) return; askedM.add(m);
+ db.collection('days').where('date','>=',m+'-01').get().then(q=>{ let ch=false; for(const s of q.docs){ if(s.id.slice(0,7)!==m || pend['day:'+s.id]) continue; DAYS[s.id]=JSON.parse(JSON.stringify(s.data())); ch=true; } if(ch) renderReport(); }).catch(()=>{ askedM.delete(m); });
+}
+function sumStats(ds){
+ const t={n:0,total:0,gp:0,net:0,mat:0,stick:0,pack:0,profit:0,ch:{},top:{},waste:0,bought:0,days:0};
+ for(const d of ds){ const s=dayStats(d); if(s.n) t.days++;
+  for(const k of ['n','total','gp','net','mat','stick','pack','profit','waste','bought']) t[k]+=s[k];
+  for(const [k,v] of Object.entries(s.ch)) t.ch[k]=(t.ch[k]||0)+v;
+  for(const [k,v] of Object.entries(s.top)) t.top[k]=(t.top[k]||0)+v; }
+ return t;
+}
+const MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const mLabel=m=>MTH[+m.slice(5,7)-1]+' '+(+m.slice(0,4)+543);
+function renderReport(){
+ const monthly = rmode==='month';
+ for(const b of document.querySelectorAll('#rmode [data-rm]')) b.setAttribute('aria-pressed', String(b.dataset.rm===rmode));
+ $('#rdate').hidden=monthly; $('#rmonth').hidden=!monthly; $('#c7').hidden=monthly; $('#cm').hidden=!monthly; $('#ct').hidden=!monthly;
+ if(monthly) return renderMonth();
+ const d=$('#rdate').value||today();
+ if(!DAYS[d] && db && !demo && !asked.has(d)){ asked.add(d); db.doc('days/'+d).get().then(s=>{ if(s.exists){ DAYS[d]=JSON.parse(JSON.stringify(s.data())); renderReport(); } }).catch(()=>{}); }
+ const s=dayStats(d);
+ $('#rtitle').textContent = d===today() ? 'สรุปกำไรวันนี้' : 'สรุปกำไร '+d;
+ $('#kpis').innerHTML = [
+  ['กำไรขั้นต้น', s.profit, 'hi'], ['ยอดขาย', s.total], ['แอปหัก GP+VAT', s.gp], ['ร้านได้รับจริง', s.net], ['ต้นทุนวัตถุดิบ ไม้ แพ็กเกจ', s.mat+s.stick+s.pack], ['ออเดอร์', s.n, '', true]
+ ].map(([k,v,c,int])=>`<div class="kpi ${c||''}"><span>${k}</span><b>${int?v:'฿'+b2(v)}</b></div>`).join('');
+ const ds=daysBack(7); const vals=ds.map(x=>dayStats(x).profit); const mx=Math.max(1,...vals.map(Math.abs));
+ $('#days').innerHTML = ds.map((x,i)=>`<div class="${x===d?'on':''}"><b>${b0(vals[i])}</b><i style="height:${Math.max(2,Math.abs(vals[i])/mx*110)}px"></i>${x.slice(8)}/${x.slice(5,7)}</div>`).join('');
+ $('#bych').innerHTML = bars(s.ch,'',v=>'฿'+b0(v));
+ $('#top').innerHTML = bars(s.top,'a',num);
+ const parts = {'กำไร':Math.max(0,s.profit),'แอปหัก GP':s.gp,'วัตถุดิบและไม้':s.mat+s.stick,'แพ็กเกจ':s.pack};
+ $('#split').innerHTML = s.total ? Object.entries(parts).map(([k,v])=>`<div class="bar"><span>${k}</span><div><i class="${k==='กำไร'?'':'a'}" style="width:${(v/s.total*100).toFixed(1)}%"></i></div><b>${(v/s.total*100).toFixed(0)}%</b></div>`).join('') + (s.waste||s.bought?`<p class="note">วันนี้ซื้อของเข้า ฿${b2(s.bought)} · ของเสียหรือขาดจากการนับ ฿${b2(s.waste)}</p>`:'') : '<p class="empty">ยังไม่มีข้อมูล</p>';
+}
+function renderMonth(){
+ const m=$('#rmonth').value||thisMonth(); loadMonth(m);
+ const ds=monthDays(m), t=sumStats(ds);
+ $('#rtitle').textContent='สรุปเดือน '+mLabel(m);
+ const avg=t.days?t.total/t.days:0;
+ $('#kpis').innerHTML = [
+  ['กำไรขั้นต้นทั้งเดือน', t.profit, 'hi'], ['ยอดขาย', t.total], ['แอปหัก GP+VAT', t.gp], ['ร้านได้รับจริง', t.net], ['ต้นทุนวัตถุดิบ ไม้ แพ็กเกจ', t.mat+t.stick+t.pack], ['ออเดอร์', t.n, '', true], ['ยอดขายเฉลี่ยต่อวันที่เปิด', avg], ['ซื้อของเข้า', t.bought]
+ ].map(([k,v,c,int])=>`<div class="kpi ${c||''}"><span>${k}</span><b>${int?v:'฿'+b2(v)}</b></div>`).join('');
+ const vals=ds.map(x=>dayStats(x).profit); const mx=Math.max(1,...vals.map(Math.abs));
+ $('#mdays').innerHTML = ds.map((x,i)=>`<div title="${x} กำไร ฿${b2(vals[i])}"><i class="${vals[i]<0?'neg':''}" style="height:${Math.max(2,Math.abs(vals[i])/mx*120)}px"></i>${+x.slice(8)}</div>`).join('');
+ const rows=ds.map(x=>[x,dayStats(x)]).filter(([,s])=>s.n||s.bought||s.waste);
+ $('#mtable').innerHTML = '<thead><tr><th>วันที่</th><th class="r">ออเดอร์</th><th class="r">ยอดขาย</th><th class="r">GP+VAT</th><th class="r">ได้รับจริง</th><th class="r">ต้นทุน</th><th class="r">กำไร</th><th class="r">% กำไร</th></tr></thead><tbody>'+
+  (rows.length? rows.map(([x,s])=>`<tr><td>${+x.slice(8)} ${MTH[+x.slice(5,7)-1]}</td><td class="r">${s.n}</td><td class="r">${b2(s.total)}</td><td class="r">${b2(s.gp)}</td><td class="r">${b2(s.net)}</td><td class="r">${b2(s.mat+s.stick+s.pack)}</td><td class="r">${b2(s.profit)}</td><td class="r">${s.total?(s.profit/s.total*100).toFixed(1)+'%':'-'}</td></tr>`).join('') + `<tr style="font-weight:700"><td>รวม</td><td class="r">${t.n}</td><td class="r">${b2(t.total)}</td><td class="r">${b2(t.gp)}</td><td class="r">${b2(t.net)}</td><td class="r">${b2(t.mat+t.stick+t.pack)}</td><td class="r">${b2(t.profit)}</td><td class="r">${t.total?(t.profit/t.total*100).toFixed(1)+'%':'-'}</td></tr>` : '<tr><td colspan="8" class="empty">เดือนนี้ยังไม่มียอดขาย</td></tr>')+'</tbody>';
+ $('#bych').innerHTML = bars(t.ch,'',v=>'฿'+b0(v));
+ $('#top').innerHTML = bars(t.top,'a',num);
+ const parts = {'กำไร':Math.max(0,t.profit),'แอปหัก GP':t.gp,'วัตถุดิบและไม้':t.mat+t.stick,'แพ็กเกจ':t.pack};
+ $('#split').innerHTML = t.total ? Object.entries(parts).map(([k,v])=>`<div class="bar"><span>${k}</span><div><i class="${k==='กำไร'?'':'a'}" style="width:${(v/t.total*100).toFixed(1)}%"></i></div><b>${(v/t.total*100).toFixed(0)}%</b></div>`).join('') + `<p class="note">ทั้งเดือนซื้อของเข้า ฿${b2(t.bought)} · ของเสียหรือขาดจากการนับ ฿${b2(t.waste)}</p>` : '<p class="empty">ยังไม่มีข้อมูล</p>';
+}
+$('#rmode').onclick=e=>{ const b=e.target.closest('[data-rm]'); if(!b) return; rmode=b.dataset.rm; renderReport(); };
+$('#rmonth').onchange=renderReport;
+const csvText=rows=>rows.map(r=>r.map(v=>'"'+String(v??'').replace(/,/g,'').replace(/"/g,'""')+'"').join(',')).join('\n');
+$('#csv').onclick=()=>{
+ if(rmode==='month'){ const m=$('#rmonth').value||thisMonth();
+  const rows=[['วันที่','ออเดอร์','ยอดขาย','GP+VAT','ได้รับจริง','ต้นทุนวัตถุดิบ','ค่าไม้','แพ็กเกจ','กำไร','ซื้อของเข้า','ของเสีย/ขาด']].concat(monthDays(m).map(x=>{const s=dayStats(x);return [x,s.n,b2(s.total),b2(s.gp),b2(s.net),b2(s.mat),b2(s.stick),b2(s.pack),b2(s.profit),b2(s.bought),b2(s.waste)];}));
+  navigator.clipboard.writeText(csvText(rows)).then(()=>toast('คัดลอกยอดทั้งเดือนแล้ว วางใน Google Sheets ได้เลย')).catch(()=>toast('คัดลอกไม่ได้ในหน้านี้')); return; }
+ const d=$('#rdate').value||today(); const os=DAYS[d]?.orders||[];
+ const rows=[['วันที่','เลขที่','เวลา','ช่องทาง','เลขในแอป','รายการ','ยอดขาย','GP+VAT','ได้รับจริง','ต้นทุนวัตถุดิบ','ค่าไม้','แพ็กเกจ','กำไร','สถานะ']].concat(os.map(o=>{const t=new Date(o.t);return [d,o.no,pad(t.getHours())+':'+pad(t.getMinutes()),o.chn,o.ref,o.lines.map(l=>l.qty+'x '+l.n).join(' | '),b2(o.total),b2(o.gp),b2(o.net),b2(o.mat),b2(o.stick),b2(o.pack),b2(o.profit),o.st];}));
+ const txt=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/,/g,'').replace(/"/g,'""')+'"').join(',')).join('\n');
+ navigator.clipboard.writeText(txt).then(()=>toast('คัดลอกแล้ว วางใน Google Sheets ได้เลย')).catch(()=>toast('คัดลอกไม่ได้ในหน้านี้'));
+};
+
+/* ---------- settings ---------- */
+function renderSettings(){
+ const c=CAT.cfg;
+ $('#cfgf').innerHTML = c.ch.map(x=>`<div class="f"><label for="gp-${esc(x.id)}">GP ${esc(x.n)} (%)</label><input id="gp-${esc(x.id)}" type="number" inputmode="decimal" step="any" min="0" value="${x.gp}"></div>`).join('')+
+ `<p class="f" style="grid-column:1/-1;margin:0;color:var(--mut);font-size:14px">ค่าตั้งต้นเป็นอัตรามาตรฐานที่ประกาศ (ธ.ค. 2569): Grab 30%, LINE MAN 30% หรือแบบ Non-GP 0% ที่ลูกค้าจ่ายค่าส่งเอง, ShopeeFood 32% ทุกแอปคิด VAT 7% บนค่า GP เพิ่ม ถ้าสัญญาของร้านได้อัตราอื่น หรือได้โปร Grab 0% ช่วง 30 วันแรก ให้แก้ตัวเลขตรงนี้</p>`+
+ `<div class="f"><label for="cvat">VAT ที่คิดบนค่า GP (%)</label><input id="cvat" type="number" step="any" min="0" value="${c.vat}"></div>
+  <div class="f"><label for="cpack">ค่าแพ็กเกจต่อออเดอร์ (บาท)</label><input id="cpack" type="number" step="any" min="0" value="${c.pack}"></div>
+  <div class="f"><label for="cstick">ค่าไม้เสียบต่อไม้ (บาท)</label><input id="cstick" type="number" step="any" min="0" value="${c.stick}"></div>`;
+ if(document.activeElement?.closest('#mtab')) return;
+ $('#mtab').innerHTML = `<thead><tr><th>ขาย</th><th>เมนู</th><th>หมวด</th><th class="r">ใช้ต่อไม้</th><th class="r">ราคาขาย</th><th class="r">ต้นทุน/ไม้</th></tr></thead><tbody>`+
+ CAT.menu.map(m=>{ const i=ing(m.i); return `<tr><td><input type="checkbox" data-on="${esc(m.id)}" ${m.off?'':'checked'} style="width:22px;min-height:22px" aria-label="ขาย ${esc(m.n)}"></td><td>${esc(m.n)}</td><td>${esc(m.c)}</td><td class="r"><input type="number" step="any" min="0" data-use="${esc(m.id)}" value="${m.use}" style="max-width:90px;text-align:right"> ${esc(i?.u||'')}</td><td class="r"><input type="number" step="any" min="0" data-p="${esc(m.id)}" value="${m.p}" style="max-width:90px;text-align:right"></td><td class="r">${b2(m.use*uc(i))}</td></tr>`; }).join('')+'</tbody>';
+}
+$('#savecfg').onclick=()=>{
+ for(const x of CAT.cfg.ch){ const v=+$('#gp-'+x.id).value; if(v>=0) x.gp=v; }
+ CAT.cfg.vat=+$('#cvat').value||0; CAT.cfg.pack=+$('#cpack').value||0; CAT.cfg.stick=+$('#cstick').value||0;
+ mark('cat'); queue(putCat); renderAll(); toast('บันทึกตั้งค่าแล้ว');
+};
+$('#savemenu').onclick=()=>{
+ for(const m of CAT.menu){
+  const on=document.querySelector(`[data-on="${m.id}"]`), u=document.querySelector(`[data-use="${m.id}"]`), p=document.querySelector(`[data-p="${m.id}"]`);
+  if(on) m.off=!on.checked; if(u && +u.value>=0) m.use=+u.value; if(p && +p.value>=0) m.p=+p.value;
+ }
+ document.activeElement?.blur(); mark('cat'); queue(putCat); renderAll(); toast('บันทึกเมนูแล้ว');
+};
+function valuesOf(r){
+ let p=r?.payload ?? r;
+ if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){} }
+ if(p?.content?.[0]?.text){ try{ p=JSON.parse(p.content[0].text); }catch(e){} }
+ if(p?.structuredContent) p=p.structuredContent;
+ return Array.isArray(p?.values)?p.values:null;
+}
+$('#sync').onclick=async()=>{
+ const msg=$('#syncmsg'); msg.textContent='กำลังดึงข้อมูล...';
+ try{
+  const a=await GS.values('ต้นทุนวัตถุดิบ!A4:D80');
+  const b=await GS.values('เมนูรายไม้!A4:G80');
+  if(!a||!b){ msg.textContent='อ่านข้อมูลจากชีตไม่ได้ ลองอีกครั้งภายหลัง'; return; }
+  let ni=0, nm=0, add=0;
+  for(const r of a){ const [n,u,pq,pp]=r; if(!n) continue; const name=String(n).trim(); let i=CAT.ings.find(x=>x.n===name);
+   if(!i){ i={id:'i'+Date.now().toString(36)+add, n:name, u:String(u||''), pq:+pq||1, pp:+pp||0, low:0}; CAT.ings.push(i); STOCK.q[i.id]=0; add++; }
+   else { if(+pq>0) i.pq=+pq; if(+pp>=0 && pp!=='') i.pp=+pp; if(u) i.u=String(u); } ni++; }
+  for(const r of b){ const [c,n,,use,,,p]=r; if(!n||!c) continue; const name=String(n).trim(); const i=CAT.ings.find(x=>x.n===name); let m=CAT.menu.find(x=>x.n===name);
+   if(!m){ if(!i) continue; m={id:'m'+Date.now().toString(36)+add, c:String(c), n:name, i:i.id, use:+use||0, p:+String(p).replace(/[^\d.]/g,'')||0}; CAT.menu.push(m); add++; }
+   else { if(+use>=0 && use!=='') m.use=+use; const pv=+String(p).replace(/[^\d.]/g,''); if(pv>0) m.p=pv; } nm++; }
+  mark('cat'); if(add) mark('stock'); await putCat(); if(add) await putStock();
+  msg.textContent=`อัปเดตวัตถุดิบ ${ni} รายการ และเมนู ${nm} รายการแล้ว${add?' (เพิ่มใหม่ '+add+' รายการ)':''}`;
+  renderAll();
+ }catch(e){ msg.textContent='ดึงข้อมูลไม่สำเร็จ'+(e?.code?' ('+e.code+')':''); }
+};
+
+/* ---------- wiring ---------- */
+$('#nav').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; show(b.dataset.v); };
+function show(v){
+ for(const b of document.querySelectorAll('#nav button')){ if(b.dataset.v===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); }
+ for(const s of document.querySelectorAll('.view')) s.hidden = s.id!=='v-'+v;
+ if(location.hash.slice(1)!==v) history.replaceState(null,'','#'+v);
+ renderAll(); window.scrollTo(0,0);
+}
+$('#chs').onclick=e=>{ const b=e.target.closest('[data-ch]'); if(!b) return; ch=b.dataset.ch; renderChannels(); renderCart(); };
+$('#cats').onclick=e=>{ const b=e.target.closest('[data-cat]'); if(!b) return; catF=b.dataset.cat; renderMenu(); };
+$('#items').onclick=e=>{ const b=e.target.closest('[data-m]'); if(b) addItem(b.dataset.m); };
+$('#sets').onclick=e=>{ const b=e.target.closest('[data-set]'); if(b) addSet(b.dataset.set); };
+$('#lines').onclick=e=>{ const i=e.target.closest('[data-inc]'), d=e.target.closest('[data-dec]');
+ if(i) cart[+i.dataset.inc].qty++;
+ if(d){ const l=cart[+d.dataset.dec]; if(--l.qty<=0) cart.splice(+d.dataset.dec,1); }
+ renderCart(); renderMenu(); };
+$('#clear').onclick=()=>{ cart=[]; renderCart(); renderMenu(); };
+$('#pay').onclick=checkout;
+$('#cartbar').onclick=()=>$('#cart').scrollIntoView({behavior:'smooth'});
+$('#odate').value=today(); $('#rdate').value=today(); $('#rmonth').value=thisMonth();
+$('#odate').onchange=renderOrders; $('#rdate').onchange=renderReport;
+
+function renderAll(){
+ if(!CAT) return;
+ if(!STOCK) STOCK={q:{}};
+ const v=[...document.querySelectorAll('.view')].find(s=>!s.hidden)?.id;
+ if(v==='v-pos'){ renderChannels(); renderMenu(); renderCart(); }
+ if(v==='v-orders') renderOrders();
+ if(v==='v-stock') renderStock();
+ if(v==='v-report') renderReport();
+ if(v==='v-settings' && !document.activeElement?.closest('#cfgf,#mtab')) renderSettings();
+}
+const h=location.hash.slice(1); if(['pos','orders','stock','report','settings'].includes(h)) show(h);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
