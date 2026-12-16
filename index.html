@@ -163,6 +163,18 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
 .set .pic{margin:-12px -12px 6px;border-radius:13px 13px 0 0}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .pic .emo{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;line-height:1}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mhead h3{margin:0}
+.mpic .pic{margin:4px 0 8px;border-radius:12px;max-width:280px}
+.fileb{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.mnew{border:1.5px dashed var(--line);border-radius:12px;padding:4px 12px;margin:6px 0}
+.mnew[hidden]{display:none}
+.mnew .two2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0;font-weight:600}
+.chk input{width:22px;min-height:22px}
+.merr{color:var(--red);min-height:1.3em;margin:6px 0;font-size:14px}
+.mdel{color:var(--red);font-weight:600;text-decoration:underline;min-height:44px;margin-top:8px}
+.ebtn{min-height:36px;padding:6px 12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -248,8 +260,8 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
   </div>
  </div>
  <div class="card" style="margin-top:18px">
-  <h3>เมนูและราคาขาย</h3>
-  <p class="note">แก้ราคาหรือจำนวนที่ใช้ต่อไม้ได้ที่นี่ ติ๊กออกเพื่อซ่อนเมนูที่ของหมด</p>
+  <div class="mhead"><h3>เมนูและราคาขาย</h3><button class="btn2" id="addmenu" type="button">+ เพิ่มเมนูใหม่</button></div>
+  <p class="note">กด "แก้ไข" เพื่อเปลี่ยนชื่อ หมวด วัตถุดิบ รูป หรือลบเมนู แก้ราคาหรือจำนวนที่ใช้ต่อไม้ในตารางได้เลย ติ๊กออกเพื่อซ่อนเมนูที่ของหมด</p>
   <div class="scroll"><table class="stack" id="mtab"></table></div>
   <button class="btn" id="savemenu" style="margin-top:10px;max-width:260px">บันทึกเมนู</button>
  </div>
@@ -555,9 +567,10 @@ function inCart(mid){ let n=0; for(const l of cart) for(const p of partsOf(l)) i
 const EMO={m01:'🥓',m02:'🥩',m03:'🍖',m04:'🍡',m05:'🥩',m06:'🍄',m07:'🍗',m08:'🦑',m09:'🦐',m10:'🐟',m11:'🍤',m12:'🧀',m13:'🍥',m14:'🦀',m15:'🌭',m16:'🍡',m17:'🍢',m18:'🥚',m19:'🍢',m20:'🥚',m21:'🥚',m22:'🥬',m23:'🥬',m24:'🌿',m25:'🍄',m26:'🌿',m27:'🌽',m28:'🍜',m29:'🍜',m30:'🍜',m31:'🍜',m32:'🥣',m33:'🥣',m34:'🌶️',m35:'🍲',m36:'🥢',m37:'💧'};
 const NOIMG=new Set();
 function noImg(el){ NOIMG.add(el.dataset.k); el.remove(); }
+const isPhoto = v => typeof v==='string' && v.length<60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 function picOf(x, set){
- const k=String(x.id), src=(typeof x.img==='string' && /^(https:\/\/|img\/)/.test(x.img)) ? x.img : 'img/'+k+'.jpg';
- return `<span class="pic" aria-hidden="true"><span class="emo">${set?'🍱':(EMO[k]||'🍢')}</span>${NOIMG.has(k)?'':`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" data-k="${esc(k)}" onerror="noImg(this)">`}</span>`;
+ const k=String(x.id), own=isPhoto(x.img), src=(own || (typeof x.img==='string' && /^(https:\/\/|img\/)/.test(x.img))) ? x.img : 'img/'+k+'.jpg';
+ return `<span class="pic" aria-hidden="true"><span class="emo">${set?'🍱':(EMO[k]||'🍢')}</span>${(x.img==='none' || (NOIMG.has(k) && !own))?'':`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" data-k="${esc(k)}" onerror="noImg(this)">`}</span>`;
 }
 function renderMenu(){
  const cats=['ทั้งหมด',...new Set(CAT.menu.map(m=>m.c))];
@@ -841,21 +854,125 @@ function renderSettings(){
   <div class="f"><label for="cpack">ค่าแพ็กเกจต่อออเดอร์ (บาท)</label><input id="cpack" type="number" step="any" min="0" value="${c.pack}"></div>
   <div class="f"><label for="cstick">ค่าไม้เสียบต่อไม้ (บาท)</label><input id="cstick" type="number" step="any" min="0" value="${c.stick}"></div>`;
  if(document.activeElement?.closest('#mtab')) return;
- $('#mtab').innerHTML = `<thead><tr><th>ขาย</th><th>เมนู</th><th>หมวด</th><th class="r">ใช้ต่อไม้</th><th class="r">ราคาขาย</th><th class="r">ต้นทุน/ไม้</th></tr></thead><tbody>`+
- CAT.menu.map(m=>{ const i=ing(m.i); return `<tr><td><input type="checkbox" data-on="${esc(m.id)}" ${m.off?'':'checked'} style="width:22px;min-height:22px" aria-label="ขาย ${esc(m.n)}"></td><td>${esc(m.n)}</td><td>${esc(m.c)}</td><td class="r"><input type="number" step="any" min="0" data-use="${esc(m.id)}" value="${m.use}" style="max-width:90px;text-align:right"> ${esc(i?.u||'')}</td><td class="r"><input type="number" step="any" min="0" data-p="${esc(m.id)}" value="${m.p}" style="max-width:90px;text-align:right"></td><td class="r">${b2(m.use*uc(i))}</td></tr>`; }).join('')+'</tbody>';
+ $('#mtab').innerHTML = `<thead><tr><th>ขาย</th><th>เมนู</th><th>หมวด</th><th class="r">ใช้ต่อไม้</th><th class="r">ราคาขาย</th><th class="r">ต้นทุน/ไม้</th><th></th></tr></thead><tbody>`+
+ CAT.menu.map(m=>{ const i=ing(m.i); return `<tr><td><input type="checkbox" data-on="${esc(m.id)}" ${m.off?'':'checked'} style="width:22px;min-height:22px" aria-label="ขาย ${esc(m.n)}"></td><td>${esc(m.n)}</td><td>${esc(m.c)}</td><td class="r"><input type="number" step="any" min="0" data-use="${esc(m.id)}" value="${m.use}" style="max-width:90px;text-align:right"> ${esc(i?.u||'')}</td><td class="r"><input type="number" step="any" min="0" data-p="${esc(m.id)}" value="${m.p}" style="max-width:90px;text-align:right"></td><td class="r">${b2(m.use*uc(i))}</td><td data-l=""><button class="btn2 ebtn" type="button" data-edit="${esc(m.id)}" aria-label="แก้ไข ${esc(m.n)}">แก้ไข</button></td></tr>`; }).join('')+'</tbody>';
 }
 $('#savecfg').onclick=()=>{
  for(const x of CAT.cfg.ch){ const v=+$('#gp-'+x.id).value; if(v>=0) x.gp=v; }
  CAT.cfg.vat=+$('#cvat').value||0; CAT.cfg.pack=+$('#cpack').value||0; CAT.cfg.stick=+$('#cstick').value||0;
  mark('cat'); queue(putCat); renderAll(); toast('บันทึกตั้งค่าแล้ว');
 };
-$('#savemenu').onclick=()=>{
+function readTable(){
  for(const m of CAT.menu){
   const on=document.querySelector(`[data-on="${m.id}"]`), u=document.querySelector(`[data-use="${m.id}"]`), p=document.querySelector(`[data-p="${m.id}"]`);
-  if(on) m.off=!on.checked; if(u && +u.value>=0) m.use=+u.value; if(p && +p.value>=0) m.p=+p.value;
+  if(on) m.off=!on.checked; if(u && u.value!=='' && +u.value>=0) m.use=+u.value; if(p && p.value!=='' && +p.value>=0) m.p=+p.value;
  }
+}
+$('#savemenu').onclick=()=>{
+ readTable();
  document.activeElement?.blur(); mark('cat'); queue(putCat); renderAll(); toast('บันทึกเมนูแล้ว');
 };
+
+/* ---------- menu editor: add, edit, delete ---------- */
+const UNITS=['กรัม','ชิ้น','ลูก','ฟอง','แผ่น','ไม้','ถ้วย','มล.'];
+const PHOTO_ROOM=400000; // keep the shop data light: about 25 photos taken in the app
+let editImg;             // undefined = keep, 'none' = no picture, data url = new photo
+function shrink(file){
+ return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{
+   const W=240,H=180; let sw=im.naturalWidth, sh=im.naturalHeight, sx=0, sy=0;
+   if(sw/sh > W/H){ const n=sh*W/H; sx=(sw-n)/2; sw=n; } else { const n=sw*H/W; sy=(sh-n)/2; sh=n; }
+   const c=document.createElement('canvas'); c.width=W; c.height=H;
+   const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.drawImage(im,sx,sy,sw,sh,0,0,W,H);
+   URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',0.7));
+  };
+  im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('bad-image')); };
+  im.src=u;
+ });
+}
+function photoBytes(skip){ return CAT.menu.reduce((a,x)=>a+(x!==skip && isPhoto(x.img) ? x.img.length : 0),0); }
+function editMenu(id){
+ readTable();
+ const m = id ? menu(id) : null; if(id && !m) return;
+ editImg = undefined;
+ const cats=[...new Set(CAT.menu.map(x=>x.c))];
+ const ingOpts = CAT.ings.map(i=>`<option value="${esc(i.id)}"${m&&m.i===i.id?' selected':''}>${esc(i.n)} (${esc(i.u)})</option>`).join('');
+ const preview = x => picOf(x||{id:'new'+Date.now()});
+ $('#box').innerHTML = `<h3>${m?'แก้ไขเมนู':'เพิ่มเมนูใหม่'}</h3>
+  <div class="mpic" id="mpic">${preview(m)}</div>
+  <div class="row"><label class="btn2 fileb">ถ่ายรูปหรือเลือกรูป<input type="file" id="mfile" accept="image/*" hidden></label><button class="btn2" type="button" id="mnopic">ไม่ใช้รูป</button></div>
+  <div class="f"><label for="mn">ชื่อเมนู</label><input id="mn" maxlength="40" autocomplete="off" value="${esc(m?.n||'')}"></div>
+  <div class="f"><label for="mc">หมวด (เลือกหรือพิมพ์หมวดใหม่)</label><input id="mc" list="mcl" maxlength="20" autocomplete="off" value="${esc(m?.c||'')}" placeholder="${esc(cats[0]||'')}"><datalist id="mcl">${cats.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist></div>
+  <div class="f"><label for="mp">ราคาขาย (บาท)</label><input id="mp" type="number" inputmode="decimal" step="any" min="0" value="${m?m.p:15}"></div>
+  <div class="f"><label for="mi">วัตถุดิบที่ใช้ (ตัดสต็อกจากตัวนี้)</label><select id="mi"><option value="__new"${m?'':' selected'}>+ เพิ่มวัตถุดิบใหม่</option>${ingOpts}</select></div>
+  <div class="mnew" id="mnew"${m?' hidden':''}>
+   <div class="f"><label for="nn">ชื่อวัตถุดิบ (ว่างไว้ = ใช้ชื่อเมนู)</label><input id="nn" maxlength="40" autocomplete="off"></div>
+   <div class="two2">
+    <div class="f"><label for="nu">หน่วย</label><input id="nu" list="nul" maxlength="10" value="ชิ้น"><datalist id="nul">${UNITS.map(u=>`<option value="${u}"></option>`).join('')}</datalist></div>
+    <div class="f"><label for="nlow">เตือนเมื่อเหลือ</label><input id="nlow" type="number" inputmode="decimal" step="any" min="0" value="0"></div>
+    <div class="f"><label for="npq">ซื้อครั้งละ (จำนวนหน่วย)</label><input id="npq" type="number" inputmode="decimal" step="any" min="0" value="1"></div>
+    <div class="f"><label for="npp">ราคาซื้อครั้งละ (บาท)</label><input id="npp" type="number" inputmode="decimal" step="any" min="0" value="0"></div>
+   </div>
+  </div>
+  <div class="f"><label for="mu">ใช้ต่อไม้ <span id="muu"></span></label><input id="mu" type="number" inputmode="decimal" step="any" min="0" value="${m?m.use:1}"></div>
+  <label class="chk"><input type="checkbox" id="mon"${m&&m.off?'':' checked'}> เปิดขายเมนูนี้</label>
+  <p class="merr" id="merr" role="alert"></p>
+  <div class="row"><button class="btn" type="button" id="msave" style="flex:1">บันทึกเมนู</button><button class="btn2" type="button" data-close>ยกเลิก</button></div>
+  ${m?'<button class="mdel" type="button" id="mdel">ลบเมนูนี้</button>':''}`;
+ const err = t => { $('#merr').textContent=t; };
+ const unit = () => { const v=$('#mi').value; $('#mnew').hidden = v!=='__new'; $('#muu').textContent = '('+(v==='__new' ? ($('#nu').value.trim()||'หน่วย') : (ing(v)?.u||''))+')'; };
+ const showPic = () => { const x = Object.assign({}, m||{id:'new'+Date.now()}); if(editImg!==undefined) x.img=editImg; $('#mpic').innerHTML = picOf(x); };
+ unit(); $('#mi').onchange=unit; $('#nu').oninput=unit;
+ $('#mfile').onchange = async e => {
+  const f=e.target.files?.[0]; e.target.value=''; if(!f) return;
+  err('กำลังย่อรูป...');
+  try{ const d=await shrink(f); if(photoBytes(m)+d.length > PHOTO_ROOM){ err('ที่เก็บรูปที่ถ่ายในแอปเต็มแล้ว ส่งรูปให้ Claude อัปเข้าแอปแทนได้'); return; } editImg=d; showPic(); err(''); }
+  catch(x){ err('เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น'); }
+ };
+ $('#mnopic').onclick = () => { editImg='none'; showPic(); };
+ $('#box').onclick = e => { if(e.target.closest('[data-close]')) closeDlg(); };
+ $('#msave').onclick = () => {
+  const n=$('#mn').value.trim().replace(/\s+/g,' '); if(!n) return err('ใส่ชื่อเมนูก่อน');
+  if(CAT.menu.some(x=>x!==m && x.n===n)) return err('มีเมนูชื่อนี้อยู่แล้ว');
+  const c=$('#mc').value.trim()||'อื่นๆ';
+  const p=$('#mp').value===''?NaN:+$('#mp').value; if(!(p>=0)) return err('ใส่ราคาขายเป็นตัวเลข');
+  const use=$('#mu').value===''?NaN:+$('#mu').value; if(!(use>=0)) return err('ใส่จำนวนที่ใช้ต่อไม้เป็นตัวเลข');
+  let iid=$('#mi').value, newIng=false;
+  if(iid==='__new'){
+   const nn=($('#nn').value.trim()||n).replace(/\s+/g,' ');
+   const have=CAT.ings.find(x=>x.n===nn);
+   if(have) iid=have.id;
+   else {
+    const pq=+$('#npq').value, pp=+$('#npp').value, low=+$('#nlow').value;
+    const i={id:'i'+Date.now().toString(36), n:nn, u:$('#nu').value.trim()||'ชิ้น', pq:pq>0?pq:1, pp:pp>=0?pp:0, low:low>=0?low:0};
+    CAT.ings.push(i); STOCK.q[i.id]=STOCK.q[i.id]??0; iid=i.id; newIng=true;
+   }
+  } else if(!ing(iid)) return err('เลือกวัตถุดิบ');
+  const x = m || {id:'m'+Date.now().toString(36)};
+  Object.assign(x,{c,n,i:iid,use,p});
+  if($('#mon').checked) delete x.off; else x.off=true;
+  if(editImg==='none') x.img='none';
+  else if(isPhoto(editImg)){ x.img=editImg; NOIMG.delete(String(x.id)); }
+  if(!m) CAT.menu.push(x);
+  closeDlg();
+  if(newIng){ mark('cat','stock'); queue(async()=>{ await putCat(); await putStock(); }); }
+  else { mark('cat'); queue(putCat); }
+  renderAll(); toast(m?'บันทึกเมนูแล้ว':'เพิ่มเมนู '+n+' แล้ว');
+ };
+ if(m) $('#mdel').onclick = () => {
+  const inSet = CAT.sets.filter(s=>(s.inc||[]).some(y=>y.m===m.id));
+  if(inSet.length) return err('เมนูนี้อยู่ใน '+inSet.map(s=>s.n).join(', ')+' ลบไม่ได้ ติ๊ก "เปิดขาย" ออกเพื่อซ่อนแทนได้');
+  const b=$('#mdel');
+  if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='แตะอีกครั้งเพื่อยืนยันการลบ "'+m.n+'"'; return; }
+  CAT.menu = CAT.menu.filter(y=>y!==m);
+  cart = cart.filter(l=>!partsOf(l).some(p=>p.m===m.id));
+  closeDlg(); mark('cat'); queue(putCat); renderAll(); toast('ลบเมนู '+m.n+' แล้ว ยอดขายเก่ายังอยู่ครบ');
+ };
+ openDlg();
+}
+$('#addmenu').onclick = () => editMenu(null);
+$('#mtab').addEventListener('click', e => { const b=e.target.closest('[data-edit]'); if(b) editMenu(b.dataset.edit); });
 function valuesOf(r){
  let p=r?.payload ?? r;
  if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){} }
