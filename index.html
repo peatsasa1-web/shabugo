@@ -262,6 +262,7 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
  <div class="card" style="margin-top:18px">
   <div class="mhead"><h3>เมนูและราคาขาย</h3><button class="btn2" id="addmenu" type="button">+ เพิ่มเมนูใหม่</button></div>
   <p class="note">กด "แก้ไข" เพื่อเปลี่ยนชื่อ หมวด วัตถุดิบ รูป หรือลบเมนู แก้ราคาหรือจำนวนที่ใช้ต่อไม้ในตารางได้เลย ติ๊กออกเพื่อซ่อนเมนูที่ของหมด</p>
+  <p class="note">ทุกครั้งที่บันทึกเมนู แท็บ "เมนูลงแอปเดลิเวอรี" ในชีตร้านจะอัปเดตตาม มีชื่อ ราคา หมวด และลิงก์รูปขนาดเต็มสำหรับลง LINE MAN และ Grab <button class="btn2 ebtn" type="button" id="menusheet">อัปเดตแท็บในชีตตอนนี้</button> <span id="msmsg" role="status"></span></p>
   <div class="scroll"><table class="stack" id="mtab"></table></div>
   <button class="btn" id="savemenu" style="margin-top:10px;max-width:260px">บันทึกเมนู</button>
  </div>
@@ -875,17 +876,17 @@ $('#savemenu').onclick=()=>{
 
 /* ---------- menu editor: add, edit, delete ---------- */
 const UNITS=['กรัม','ชิ้น','ลูก','ฟอง','แผ่น','ไม้','ถ้วย','มล.'];
-const PHOTO_ROOM=400000; // keep the shop data light: about 25 photos taken in the app
-let editImg;             // undefined = keep, 'none' = no picture, data url = new photo
-function shrink(file){
+const PHOTO_ROOM=150000; // photos kept inside the shop data only when Drive can't take them (about 10)
+let editImg, editFile;   // editImg: undefined = keep, 'none' = no picture, data url = new photo; editFile = the photo itself
+function shrink(file, W=240, H=180, q=0.7){
  return new Promise((res,rej)=>{
   const u=URL.createObjectURL(file), im=new Image();
   im.onload=()=>{
-   const W=240,H=180; let sw=im.naturalWidth, sh=im.naturalHeight, sx=0, sy=0;
+   let sw=im.naturalWidth, sh=im.naturalHeight, sx=0, sy=0;
    if(sw/sh > W/H){ const n=sh*W/H; sx=(sw-n)/2; sw=n; } else { const n=sw*H/W; sy=(sh-n)/2; sh=n; }
    const c=document.createElement('canvas'); c.width=W; c.height=H;
    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.drawImage(im,sx,sy,sw,sh,0,0,W,H);
-   URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',0.7));
+   URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',q));
   };
   im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('bad-image')); };
   im.src=u;
@@ -895,7 +896,7 @@ function photoBytes(skip){ return CAT.menu.reduce((a,x)=>a+(x!==skip && isPhoto(
 function editMenu(id){
  readTable();
  const m = id ? menu(id) : null; if(id && !m) return;
- editImg = undefined;
+ editImg = undefined; editFile = null;
  const cats=[...new Set(CAT.menu.map(x=>x.c))];
  const ingOpts = CAT.ings.map(i=>`<option value="${esc(i.id)}"${m&&m.i===i.id?' selected':''}>${esc(i.n)} (${esc(i.u)})</option>`).join('');
  const preview = x => picOf(x||{id:'new'+Date.now()});
@@ -920,19 +921,20 @@ function editMenu(id){
   <p class="merr" id="merr" role="alert"></p>
   <div class="row"><button class="btn" type="button" id="msave" style="flex:1">บันทึกเมนู</button><button class="btn2" type="button" data-close>ยกเลิก</button></div>
   ${m?'<button class="mdel" type="button" id="mdel">ลบเมนูนี้</button>':''}`;
- const err = t => { $('#merr').textContent=t; };
+ const err = t => { const e=$('#merr'); if(e) e.textContent=t; else if(t) toast(t); };
  const unit = () => { const v=$('#mi').value; $('#mnew').hidden = v!=='__new'; $('#muu').textContent = '('+(v==='__new' ? ($('#nu').value.trim()||'หน่วย') : (ing(v)?.u||''))+')'; };
  const showPic = () => { const x = Object.assign({}, m||{id:'new'+Date.now()}); if(editImg!==undefined) x.img=editImg; $('#mpic').innerHTML = picOf(x); };
  unit(); $('#mi').onchange=unit; $('#nu').oninput=unit;
  $('#mfile').onchange = async e => {
   const f=e.target.files?.[0]; e.target.value=''; if(!f) return;
   err('กำลังย่อรูป...');
-  try{ const d=await shrink(f); if(photoBytes(m)+d.length > PHOTO_ROOM){ err('ที่เก็บรูปที่ถ่ายในแอปเต็มแล้ว ส่งรูปให้ Claude อัปเข้าแอปแทนได้'); return; } editImg=d; showPic(); err(''); }
+  try{ const d=await shrink(f); editImg=d; editFile=f; showPic(); err(''); }
   catch(x){ err('เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น'); }
  };
- $('#mnopic').onclick = () => { editImg='none'; showPic(); };
+ $('#mnopic').onclick = () => { editImg='none'; editFile=null; showPic(); };
  $('#box').onclick = e => { if(e.target.closest('[data-close]')) closeDlg(); };
- $('#msave').onclick = () => {
+ $('#msave').onclick = async () => {
+  if($('#msave').disabled) return;
   const n=$('#mn').value.trim().replace(/\s+/g,' '); if(!n) return err('ใส่ชื่อเมนูก่อน');
   if(CAT.menu.some(x=>x!==m && x.n===n)) return err('มีเมนูชื่อนี้อยู่แล้ว');
   const c=$('#mc').value.trim()||'อื่นๆ';
@@ -950,15 +952,33 @@ function editMenu(id){
    }
   } else if(!ing(iid)) return err('เลือกวัตถุดิบ');
   const x = m || {id:'m'+Date.now().toString(36)};
+  let fid='', why='';
+  const on=$('#mon').checked, img=editImg, file=editFile;
+  if(isPhoto(img) && file){
+   if(demo || !GS.cfg()) why='local';
+   else {
+    const b=$('#msave'); b.disabled=true; b.textContent='กำลังส่งรูปขึ้น Drive...';
+    try{ const big=await shrink(file,1200,1200,0.85); const j=await GS.call('photo',{id:x.id, name:n, data:big}); if(/^[\w-]{10,}$/.test(j.fid||'')) fid=j.fid; else why='fail'; }
+    catch(e){ why = e.code==='unknown-action' ? 'old' : 'fail'; }
+    if(document.contains(b)){ b.disabled=false; b.textContent='บันทึกเมนู'; }
+   }
+  }
+  if(m && !CAT.menu.includes(m)) return err('เมนูนี้ถูกลบไปแล้ว');
   Object.assign(x,{c,n,i:iid,use,p});
-  if($('#mon').checked) delete x.off; else x.off=true;
-  if(editImg==='none') x.img='none';
-  else if(isPhoto(editImg)){ x.img=editImg; NOIMG.delete(String(x.id)); }
+  if(on) delete x.off; else x.off=true;
+  if(img==='none'){ x.img='none'; delete x.ph; }
+  else if(fid){ x.ph=fid; x.img='https://drive.google.com/thumbnail?id='+fid+'&sz=w600'; NOIMG.delete(String(x.id)); }
+  else if(isPhoto(img)){
+   if(photoBytes(m)+img.length > PHOTO_ROOM) why='full';
+   else { x.img=img; delete x.ph; NOIMG.delete(String(x.id)); }
+  }
   if(!m) CAT.menu.push(x);
   closeDlg();
   if(newIng){ mark('cat','stock'); queue(async()=>{ await putCat(); await putStock(); }); }
   else { mark('cat'); queue(putCat); }
-  renderAll(); toast(m?'บันทึกเมนูแล้ว':'เพิ่มเมนู '+n+' แล้ว');
+  renderAll();
+  const W={old:' แต่สคริปต์ในชีตยังเป็นรุ่นเก่า รูปนี้จึงยังไม่มีลิงก์ในชีต', fail:' แต่ส่งรูปขึ้น Drive ไม่สำเร็จ รูปนี้จึงยังไม่มีลิงก์ในชีต ลองถ่ายใหม่ตอนมีเน็ต', full:' แต่ไม่ได้เก็บรูปนี้ เพราะที่เก็บรูปในแอปเต็ม ลองถ่ายใหม่ตอนมีเน็ต', local:''};
+  toast((m?'บันทึกเมนูแล้ว':'เพิ่มเมนู '+n+' แล้ว')+(W[why]||''));
  };
  if(m) $('#mdel').onclick = () => {
   const inSet = CAT.sets.filter(s=>(s.inc||[]).some(y=>y.m===m.id));
@@ -972,6 +992,13 @@ function editMenu(id){
  openDlg();
 }
 $('#addmenu').onclick = () => editMenu(null);
+$('#menusheet').onclick = async () => {
+ const s=$('#msmsg');
+ if(demo || !GS.cfg()){ s.textContent='ต้องเชื่อมต่อข้อมูลร้านก่อน'; return; }
+ s.textContent='กำลังอัปเดต...';
+ try{ const j=await GS.call('menusheet',{}); s.textContent='อัปเดตแล้ว '+(j.rows||0)+' แถว'; }
+ catch(e){ s.textContent = e.code==='unknown-action' ? 'สคริปต์ในชีตยังเป็นรุ่นเก่า ต้องวางโค้ดรุ่นใหม่ก่อน' : (e.net ? 'ออฟไลน์อยู่ ลองใหม่ตอนมีเน็ต' : 'อัปเดตไม่สำเร็จ'+(e.code?' ('+e.code+')':'')); }
+};
 $('#mtab').addEventListener('click', e => { const b=e.target.closest('[data-edit]'); if(b) editMenu(b.dataset.edit); });
 function valuesOf(r){
  let p=r?.payload ?? r;
